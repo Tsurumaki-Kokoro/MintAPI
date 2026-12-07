@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/mintapi-icon.png" alt="MintAPI 项目图标" width="160" height="160">
+
 # MintAPI
 
 面向 osu! 的数据查询、分析与图片渲染 API
@@ -91,5 +93,6 @@ curl --fail 'http://localhost:8080/beatmap/beatmap?beatmap_id=1949106' \
 - [HitCircleAPI](https://github.com/Tsurumaki-Kokoro/HitCircle-API)：项目迁移改造的起点。
 - [osu!](https://osu.ppy.sh/) 与 [MintOsuApi](https://github.com/Tsurumaki-Kokoro/mint-osuapi)：游戏数据与 API 客户端。
 - [rosu-pp](https://github.com/MaxOhn/rosu-pp)、[Playwright](https://github.com/microsoft/playwright) 与 [Scriban](https://github.com/scriban/scriban)：性能计算、浏览器渲染与模板支持。
+- 感谢Negi为 MintAPI 绘制项目图标。[哔哩哔哩个人空间](https://space.bilibili.com/82191330?)
 
 本项目采用 [AGPL-3.0 许可证](LICENSE)。依赖、字体及图片等资源遵循各自的许可证与使用条款。
