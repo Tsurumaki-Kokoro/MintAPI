@@ -4,20 +4,21 @@ using MintAPI.Services.Preview;
 
 namespace MintAPI.Controllers;
 
-/// <summary>谱面 GIF、PNG 与带音频视频预览。</summary>
+/// <summary>谱面图片与带音频视频预览。</summary>
 [ApiController]
 [Route("beatmap/preview")]
 public sealed class BeatmapPreviewController(IBeatmapPreviewService preview,
     ILogger<BeatmapPreviewController> logger) : ControllerBase
 {
-    /// <summary>生成谱面 GIF 动图或 PNG 静态预览。</summary>
+    /// <summary>生成谱面 GIF 或 PNG 预览。</summary>
+    /// <remarks>支持四模式与 Standard 转谱；显式 time_points 优先于 selection。</remarks>
     /// <param name="beatmap_id">正整数谱面 ID。</param>
     /// <param name="format">gif（默认）或 png。</param>
     /// <param name="mods">Mod 数组；重复 mods 参数，每项一个 token。</param>
     /// <param name="convert">Standard 转谱目标：standard、taiko、ctb 或 mania。</param>
     /// <param name="time_points">起点秒数或 preview；GIF/Standard PNG 最多四项。</param>
     /// <param name="duration">GIF 每片段时长，默认 6 秒，最多 12 秒；非 Standard PNG 区间最多 60 秒。</param>
-    /// <param name="selection">auto（默认）：四模式原生 GIF 为预览时间加三个难段；hardest 为四个难段。手动时间点优先。</param>
+    /// <param name="selection">自动选段模式：auto（预览时间加 3 个难段）或 hardest（最多 4 个难段）。</param>
     /// <param name="show_time_labels">是否显示 GIF 片段的时间标签，默认 true。</param>
     /// <response code="200">GIF 或 PNG 文件。</response>
     /// <response code="400">参数组合无效。</response>
@@ -37,7 +38,8 @@ public sealed class BeatmapPreviewController(IBeatmapPreviewService preview,
         return GenerateAsync(new(beatmap_id, format, convert, mods ?? [], time_points ?? [], duration, selection, show_time_labels));
     }
 
-    /// <summary>同步生成带谱面音频的 MP4；支持 Range 请求。</summary>
+    /// <summary>生成带音频的谱面 MP4 预览。</summary>
+    /// <remarks>同步生成 30 FPS MP4，支持 HTTP Range 请求。</remarks>
     /// <param name="beatmap_id">正整数谱面 ID。</param>
     /// <param name="mods">Mod 数组；重复 mods 参数，每项一个 token。</param>
     /// <param name="convert">Standard 转谱目标：standard、taiko、ctb 或 mania。</param>
@@ -50,6 +52,7 @@ public sealed class BeatmapPreviewController(IBeatmapPreviewService preview,
     /// <response code="503">繁忙或超时，可重试。</response>
     [HttpGet("video")]
     [Produces("video/mp4", "application/json", "application/problem+json")]
+    [ProducesResponseType(typeof(byte[]), 206, "video/mp4")]
     public Task<IActionResult> GetVideo([FromQuery] int beatmap_id,
         [FromQuery] string[]? mods = null, [FromQuery] string? convert = null,
         [FromQuery] string start = "preview", [FromQuery] double duration = 30) =>

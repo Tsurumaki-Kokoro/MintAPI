@@ -124,6 +124,22 @@ public class XmlCommentsProviderTests
     }
 
     [Fact]
+    public void TryGet_reads_type_summary_by_type()
+    {
+        var typeId = XmlCommentsProvider.TypeId(typeof(Sample));
+        using var doc = new TempDoc($"""
+            <member name="{typeId}">
+              <summary>示例控制器。</summary>
+            </member>
+            """);
+
+        var provider = XmlCommentsProvider.FromFile(doc.Path);
+
+        Assert.True(provider.TryGet(typeof(Sample), out var member));
+        Assert.Equal("示例控制器。", member!.Summary);
+    }
+
+    [Fact]
     public void TryGet_returns_false_for_a_member_that_has_no_documentation()
     {
         using var doc = new TempDoc($"""

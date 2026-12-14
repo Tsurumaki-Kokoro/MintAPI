@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 
 namespace MintAPI.Controllers;
 
-/// <summary>通过 osu! API 搜索谱面集。</summary>
+/// <summary>谱面集搜索（JSON 与列表图）。</summary>
 [ApiController]
 [Route("beatmap/search")]
 public sealed class BeatmapSearchController(
@@ -19,7 +19,8 @@ public sealed class BeatmapSearchController(
     IMemoryCache cache,
     ILogger<BeatmapSearchController> logger, IOptions<CachePolicyOptions>? cachePolicy = null) : ControllerBase
 {
-    /// <summary>搜索谱面集并返回紧凑列表 PNG；每张图片最多显示 5 个谱面集。</summary>
+    /// <summary>搜索谱面集并渲染列表图 PNG。</summary>
+    /// <remarks>每页最多显示 5 个谱面集，响应头 X-Page、X-Page-Count、X-Total、X-Next-Cursor 用于分页。</remarks>
     /// <param name="theme">搜索图片渲染器。</param>
     /// <param name="query">关键词或官方搜索表达式，必填。</param>
     /// <param name="mode">any、osu、taiko、catch 或 mania。</param>
@@ -70,7 +71,8 @@ public sealed class BeatmapSearchController(
         .ToDictionary(value => value.ToString().Replace("Descending", "_desc").Replace("Ascending", "_asc")
             .Replace("Favorites", "Favourites").ToLowerInvariant(), value => value, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>搜索谱面集，返回 JSON；每个谱面集包含其具体难度。</summary>
+    /// <summary>搜索谱面集（JSON）。</summary>
+    /// <remarks>透传官方谱面集搜索接口，结果默认缓存 2 分钟。</remarks>
     /// <param name="query">歌名、艺术家、谱师或官方搜索表达式；必填，最多 500 字符。</param>
     /// <param name="mode">any、osu、taiko、catch 或 mania；默认 any。</param>
     /// <param name="status">any、leaderboard、ranked、qualified、loved、pending、wip 或 graveyard。</param>

@@ -23,12 +23,21 @@ public sealed class XmlCommentsOperationTransformer(XmlCommentsProvider comments
         var bodyParameterName = context.Description.ParameterDescriptions
             .FirstOrDefault(p => p.Source == BindingSource.Body)?.Name;
 
-        Apply(operation, member, bodyParameterName);
+        Apply(operation, member, bodyParameterName, ApiErrorReference());
         return Task.CompletedTask;
     }
 
+    private static OpenApiSchema ApiErrorReference() => new()
+    {
+        Reference = new OpenApiReference { Type = ReferenceType.Schema, Id = "ApiError" }
+    };
+
     /// <summary>将成员注释应用到 OpenAPI 操作。</summary>
-    public static void Apply(OpenApiOperation operation, XmlCommentMember member, string? bodyParameterName = null)
+    public static void Apply(
+        OpenApiOperation operation,
+        XmlCommentMember member,
+        string? bodyParameterName = null,
+        OpenApiSchema? errorResponseSchema = null)
     {
         if (member.Summary is not null)
             operation.Summary = member.Summary;
@@ -52,7 +61,20 @@ public sealed class XmlCommentsOperationTransformer(XmlCommentsProvider comments
         foreach (var (statusCode, description) in member.Responses)
         {
             if (operation.Responses.TryGetValue(statusCode, out var response))
+            {
                 response.Description = description;
+            }
+            else if (errorResponseSchema is not null && statusCode.Length == 3 && statusCode[0] is '4' or '5')
+            {
+                operation.Responses[statusCode] = new OpenApiResponse
+                {
+                    Description = description,
+                    Content = new Dictionary<string, OpenApiMediaType>
+                    {
+                        ["application/problem+json"] = new() { Schema = errorResponseSchema }
+                    }
+                };
+            }
         }
     }
 }

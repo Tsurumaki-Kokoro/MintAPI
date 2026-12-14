@@ -11,7 +11,7 @@ public record BindUserRequest(string OsuUsername, string Platform, string Platfo
 public record UnbindUserRequest(string Platform, string PlatformUid);
 public record UpdateGameModeRequest(string Platform, string PlatformUid, int GameMode);
 
-/// <summary>平台账号与 osu! 用户的绑定关系。</summary>
+/// <summary>平台账号与 osu! 用户的绑定管理。</summary>
 [ApiController]
 [Route("users")]
 public class UserController(
@@ -22,10 +22,9 @@ public class UserController(
     /// <summary>绑定平台账号与 osu! 用户。</summary>
     /// <param name="data">绑定信息。</param>
     /// <response code="200">绑定成功。</response>
-    /// <response code="400">按用户名找不到 osu! 用户。</response>
-    /// <response code="409">该平台账号已经绑定过。</response>
+    /// <response code="409">该平台账号已绑定。</response>
     /// <response code="500">写库失败。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="502">查询 osu! 用户失败。</response>
     [HttpPost("bind")]
     public async Task<IActionResult> BindUser([FromBody] BindUserRequest data)
     {

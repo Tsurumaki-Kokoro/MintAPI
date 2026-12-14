@@ -6,7 +6,7 @@ using MintOsuApi.Models;
 
 namespace MintAPI.Controllers;
 
-/// <summary>谱面封面与谱面信息图。</summary>
+/// <summary>谱面信息图、封面与 BPM 分析。</summary>
 [ApiController]
 [Route("beatmap")]
 public class BeatmapController(
@@ -15,11 +15,12 @@ public class BeatmapController(
     DefaultBeatmapTheme beatmapTheme,
     ILogger<BeatmapController> logger) : ControllerBase
 {
-    /// <summary>取谱面背景原图。</summary>
+    /// <summary>获取谱面背景原图（JPEG）。</summary>
     /// <param name="beatmap_id">谱面 ID，与 beatmapset_id 二选一。</param>
     /// <param name="beatmapset_id">谱面集 ID；取首张谱面背景。</param>
     /// <response code="200">谱面背景图（JPEG）。</response>
     /// <response code="400">两个 ID 都没给。</response>
+    /// <response code="404">谱面或谱面集不存在。</response>
     /// <response code="500">读取失败。</response>
     [HttpGet("cover")]
     [Produces("image/jpeg", "application/problem+json")]
@@ -83,12 +84,15 @@ public class BeatmapController(
         return File(cover, "image/jpeg");
     }
 
-    /// <summary>渲染谱面信息图。default 使用横版背景融合布局，包含各模式的 PP 参考、局部难度曲线与 Mods 对比，并展示 Taiko 的原生难度分项及 Catch / Mania 的物件构成。</summary>
+    /// <summary>渲染谱面信息图 PNG。</summary>
+    /// <remarks>包含各模式 PP 参考、局部难度曲线、Mods 对比以及模式专属难度与物件信息。</remarks>
     /// <param name="beatmap_id">谱面 ID，必须为正整数。</param>
-    /// <param name="theme">渲染主题：default 或 yaowan（原 Python 模板）。</param>
+    /// <param name="theme">渲染主题：default 或 yaowan。</param>
     /// <response code="200">PNG 图片。</response>
     /// <response code="400">参数或谱面无效。</response>
+    /// <response code="404">谱面不存在。</response>
     /// <response code="500">读取或渲染失败。</response>
+    /// <response code="502">上游 osu! 服务查询失败。</response>
     [HttpGet("beatmap")]
     [Produces("image/png", "application/problem+json")]
     public async Task<IActionResult> GetBeatmapInfo(
@@ -102,12 +106,15 @@ public class BeatmapController(
         return await RenderBeatmapInfoAsync(beatmap_id.Value, theme);
     }
 
-    /// <summary>渲染谱面集信息图，展示谱面集资料与各难度列表。</summary>
+    /// <summary>渲染谱面集信息图 PNG。</summary>
+    /// <remarks>展示谱面集基础资料与各难度列表。</remarks>
     /// <param name="beatmapset_id">谱面集 ID，必须为正整数。</param>
-    /// <param name="theme">渲染主题：default 或 yaowan（原 Python 模板）。</param>
+    /// <param name="theme">渲染主题：default 或 yaowan。</param>
     /// <response code="200">PNG 图片。</response>
     /// <response code="400">参数或谱面集无效。</response>
+    /// <response code="404">谱面集不存在。</response>
     /// <response code="500">读取或渲染失败。</response>
+    /// <response code="502">上游 osu! 服务查询失败。</response>
     [HttpGet("beatmapset")]
     [Produces("image/png", "application/problem+json")]
     public async Task<IActionResult> GetBeatmapsetInfo(
@@ -121,15 +128,16 @@ public class BeatmapController(
         return await RenderBeatmapsetInfoAsync(beatmapset_id.Value, theme);
     }
 
-    /// <summary>渲染独立的完整 BPM 变化图，包含时间曲线、局部放大与全部区间明细。</summary>
+    /// <summary>渲染谱面 BPM 变化图 PNG。</summary>
+    /// <remarks>默认渲染阶梯曲线与密集变速区放大图；设置 include_details=true 时附加完整区间明细表，响应头 X-Bpm-Segment-Count 返回区间总数。</remarks>
     /// <param name="beatmap_id">谱面 ID，必须为正整数。</param>
     /// <param name="bpmTheme">BPM 明细渲染服务。</param>
-    /// <param name="include_details">是否渲染完整明细表格，默认 false，仅显示曲线与局部放大图；true 添加完整明细表格。</param>
+    /// <param name="include_details">是否渲染完整明细表格，默认 false；设为 true 时添加完整明细表格。</param>
     /// <response code="200">PNG BPM 明细图。</response>
     /// <response code="400">参数或谱面无效。</response>
     /// <response code="404">谱面没有可用 BPM 数据。</response>
     /// <response code="500">读取或渲染失败。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="502">上游服务查询失败。</response>
     [HttpGet("bpm")]
     [Produces("image/png", "application/problem+json")]
     public async Task<IActionResult> GetBeatmapBpm(

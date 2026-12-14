@@ -11,7 +11,7 @@ using MintOsuApi.Enums;
 
 namespace MintAPI.Controllers;
 
-/// <summary>用户资料卡。</summary>
+/// <summary>玩家资料卡、自定义背景与 PP 分析。</summary>
 [ApiController]
 [Route("user_info")]
 public class UserInfoController(
@@ -24,18 +24,19 @@ public class UserInfoController(
     IPpCalculatorService ppCalc,
     ILogger<UserInfoController> logger) : ControllerBase
 {
-    /// <summary>渲染用户资料卡。default 使用横版布局，头部融合 osu! 用户 banner，获取失败时回退到上传的背景。</summary>
+    /// <summary>渲染玩家资料卡 PNG。</summary>
+    /// <remarks>支持通过绑定身份或直接传 user_name 查询；default 主题使用横版布局并融合 osu! Banner，获取失败时回退到上传背景。</remarks>
     /// <param name="platform">绑定平台，如 qq、discord；直接查询用户名时可省略。</param>
     /// <param name="platform_uid">绑定平台用户 ID；指定用户名时用于选择调用者的默认模式，可省略。</param>
     /// <param name="game_mode">模式 0–3，默认使用绑定模式，没有绑定时使用 0。</param>
     /// <param name="user_name">直接指定 osu! 用户名或 UID，无需绑定。</param>
-    /// <param name="compare_with">对比 N 天前的最近记录；省略或传 0 时仅对比当日凌晨快照，当日无快照则不显示对比；天数超出历史范围时使用最早可用快照。</param>
+    /// <param name="compare_with">对比 N 天前的最近记录；省略或传 0 时仅对比当日快照；天数超出历史范围时使用最早可用快照。</param>
     /// <param name="theme">渲染主题：default 或 yaowan。</param>
     /// <response code="200">PNG 资料卡。</response>
     /// <response code="400">主题、模式、对比天数或查询身份无效。</response>
     /// <response code="404">用户未绑定或指定 osu! 用户不存在。</response>
-    /// <response code="500">取用户信息或渲染失败。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="500">查询用户信息或渲染失败。</response>
+    /// <response code="502">上游服务查询失败。</response>
     [HttpGet]
     [Produces("image/png", "application/problem+json")]
     public async Task<IActionResult> GetUserInfo(
@@ -157,15 +158,15 @@ public class UserInfoController(
         return Ok(new { message = "Background updated successfully" });
     }
 
-    /// <summary>计算目标 pp 的 BP 排名和所需 pp。</summary>
+    /// <summary>计算达到目标总 PP 所需的单图 PP 与 BP 位置。</summary>
     /// <param name="platform">平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="pp">目标 pp 值。</param>
     /// <response code="200">JSON：required_pp 与 position。</response>
     /// <response code="400">请求参数无效。</response>
     /// <response code="404">用户未绑定，或没有成绩记录。</response>
-    /// <response code="500">内部处理或渲染失败。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="500">计算或内部处理失败。</response>
+    /// <response code="502">上游服务查询失败。</response>
     [HttpGet("extra/performance_control")]
     public async Task<IActionResult> PerformanceControl(
         [FromQuery] string platform,
@@ -214,16 +215,16 @@ public class UserInfoController(
         return Ok(new { required_pp = requiredPp, position });
     }
 
-    /// <summary>渲染 BP 成绩分析图。</summary>
+    /// <summary>渲染 BP 综合分析图 PNG。</summary>
     /// <param name="platform">平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="game_mode">模式 0–3，省略时使用绑定模式；临时查询不修改绑定。</param>
     /// <param name="theme">渲染主题：default。</param>
     /// <response code="200">PNG 分析图。</response>
-    /// <response code="400">主题、模式无效或取成绩失败。</response>
+    /// <response code="400">主题或模式无效。</response>
     /// <response code="404">用户未绑定，或没有成绩记录。</response>
-    /// <response code="500">取用户信息或渲染失败。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="500">查询用户信息或渲染失败。</response>
+    /// <response code="502">上游服务查询失败。</response>
     [HttpGet("extra/performance_analyze")]
     [Produces("image/png", "application/problem+json")]
     public async Task<IActionResult> PerformanceAnalyze(

@@ -6,13 +6,14 @@ using MintAPI.Services;
 
 namespace MintAPI.Controllers;
 
-/// <summary>多人对局历史与玩家评分图。</summary>
+/// <summary>多人比赛历史与玩家评分。</summary>
 [ApiController]
 [Route("multiplayer")]
 public class MultiplayerController(MultiplayerService multiplayer, MultiplayerTheme renderer,
     ILogger<MultiplayerController> logger) : ControllerBase
 {
-    /// <summary>渲染多人房已结束对局。</summary>
+    /// <summary>渲染多人房对局历史 PNG。</summary>
+    /// <remarks>仅展示已结束且有成绩的对局；响应头 X-Page、X-Page-Count 返回分页信息。</remarks>
     /// <param name="mp_id">多人房 ID。</param>
     /// <param name="theme">渲染主题：default。</param>
     /// <param name="page">页码，从 1 开始；0 表示不分页，返回全部对局。</param>
@@ -28,7 +29,8 @@ public class MultiplayerController(MultiplayerService multiplayer, MultiplayerTh
         [FromQuery] int page = 1, [FromQuery] string? team_type = null, [FromQuery] string? trim = null)
         => RenderAsync(mp_id, theme, page, team_type, null, trim);
 
-    /// <summary>渲染玩家评分排名。</summary>
+    /// <summary>渲染多人房玩家评分排名 PNG。</summary>
+    /// <remarks>支持 osuplus、bathbot、flashlight 算法；仅支持 Score / Score V2 的个人或团队对抗。</remarks>
     /// <param name="mp_id">多人房 ID。</param>
     /// <param name="algorithm">osuplus、bathbot 或 flashlight，默认 osuplus。</param>
     /// <param name="theme">渲染主题：default。</param>

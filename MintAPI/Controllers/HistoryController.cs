@@ -7,12 +7,13 @@ using MintOsuApi.Enums;
 
 namespace MintAPI.Controllers;
 
-/// <summary>玩家 PP/排名历史和指定谱面成绩列表。</summary>
+/// <summary>玩家历史趋势与谱面成绩历史。</summary>
 [ApiController]
 public sealed class HistoryController(AppDbContext db, IOsuApiService osuApi, HistoryService history,
     HistoryRenderer renderer) : ControllerBase
 {
-    /// <summary>查询每日 PP/全球排名趋势，本地与 osu!track 同日期数据优先使用本地。</summary>
+    /// <summary>查询玩家每日 PP 与全球排名趋势。</summary>
+    /// <remarks>合并本地每日快照与 osu!track 数据（同日期优先本地），支持返回 JSON 或 PNG 趋势图。</remarks>
     /// <param name="platform">绑定平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="game_mode">模式 0–3，省略则使用绑定模式。</param>
@@ -38,7 +39,8 @@ public sealed class HistoryController(AppDbContext db, IOsuApiService osuApi, Hi
         return File(await renderer.RenderTrendAsync($"osu! {user.OsuUserId} · {(GameMode)mode} · PP / Rank", points, ct), "image/png");
     }
 
-    /// <summary>查询谱面成绩列表：有榜谱面使用官网最佳成绩，无榜谱面使用本地采集历史。</summary>
+    /// <summary>分页查询指定谱面的成绩历史。</summary>
+    /// <remarks>有榜谱面返回官网最佳成绩，无榜谱面返回本地已采集记录；支持 JSON 或 PNG。</remarks>
     /// <param name="platform">绑定平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="beatmap_id">谱面 ID。</param>

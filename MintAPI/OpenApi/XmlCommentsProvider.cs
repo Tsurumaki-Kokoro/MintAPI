@@ -23,6 +23,9 @@ public sealed class XmlCommentsProvider
 
     private static XmlCommentsProvider Empty { get; } = new([]);
 
+    /// <summary>生成类型 XML 文档成员 ID。</summary>
+    public static string TypeId(Type type) => "T:" + TypeName(type);
+
     /// <summary>生成 XML 文档成员 ID。</summary>
     public static string MemberId(MethodInfo method)
     {
@@ -68,6 +71,9 @@ public sealed class XmlCommentsProvider
         var path = Path.Combine(AppContext.BaseDirectory, $"{assembly.GetName().Name}.xml");
         return File.Exists(path) ? FromFile(path) : Empty;
     }
+
+    public bool TryGet(Type type, out XmlCommentMember? member) =>
+        _members.TryGetValue(TypeId(type), out member);
 
     public bool TryGet(MethodInfo method, out XmlCommentMember? member) =>
         _members.TryGetValue(MemberId(method), out member);

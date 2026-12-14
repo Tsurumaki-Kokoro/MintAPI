@@ -5,15 +5,16 @@ using MintAPI.Services;
 
 namespace MintAPI.Controllers;
 
-/// <summary>机器人指令帮助海报。</summary>
+/// <summary>指令帮助海报。</summary>
 [ApiController]
 [Route("help")]
 public sealed class HelpController(HelpTheme theme, ILogger<HelpController> logger) : ControllerBase
 {
-    /// <summary>生成 Mint osu! 横版指令帮助海报，无需绑定玩家账号。</summary>
+    /// <summary>生成横版指令帮助海报 PNG。</summary>
+    /// <remarks>无需绑定玩家账号。</remarks>
     /// <response code="200">PNG 帮助海报。</response>
-    /// <response code="500">图片生成失败；application/problem+json。</response>
-    /// <response code="503">渲染服务繁忙，按 Retry-After 重试；application/problem+json。</response>
+    /// <response code="500">图片生成失败。</response>
+    /// <response code="503">渲染服务繁忙，按 Retry-After 重试。</response>
     [HttpGet("image")]
     [Produces("image/png", "application/problem+json")]
     [ProducesResponseType(typeof(byte[]), 200, "image/png")]

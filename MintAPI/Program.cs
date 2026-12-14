@@ -137,13 +137,18 @@ try
 
         options.AddDocumentTransformer((document, _, _) =>
         {
+            document.Info.Title = "MintAPI";
+            document.Info.Version = "v1";
+            document.Info.Description =
+                "面向 osu! 的数据查询、分析与图片渲染 API。除 `/health/live` 与 `/health/ready` 外，所有业务接口均需在请求头 `access_token` 传入 API Key。控制器业务错误统一返回 `application/problem+json`（含 `status`、`code`、`message`、`traceId`），完整错误码见 `docs/api/api-errors.md`。";
+
             document.Components ??= new Microsoft.OpenApi.Models.OpenApiComponents();
             document.Components.SecuritySchemes["ApiKey"] = new Microsoft.OpenApi.Models.OpenApiSecurityScheme
             {
                 Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
                 In = Microsoft.OpenApi.Models.ParameterLocation.Header,
                 Name = "access_token",
-                Description = "API Key authentication via access_token header"
+                Description = "通过请求头 access_token 传入服务配置的 API Key"
             };
             return Task.CompletedTask;
         });

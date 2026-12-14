@@ -118,6 +118,32 @@ public class XmlCommentsOperationTransformerTests
     }
 
     [Fact]
+    public void Apply_creates_problem_json_response_for_documented_error_status_when_schema_is_provided()
+    {
+        var operation = Operation();
+        var errorSchema = new OpenApiSchema
+        {
+            Reference = new OpenApiReference { Type = ReferenceType.Schema, Id = "ApiError" }
+        };
+
+        XmlCommentsOperationTransformer.Apply(
+            operation,
+            Member(responses: new Dictionary<string, string>
+            {
+                ["201"] = "不存在的成功码。",
+                ["400"] = "请求参数无效。",
+                ["502"] = "上游查询失败。",
+            }),
+            errorResponseSchema: errorSchema);
+
+        Assert.False(operation.Responses.ContainsKey("201"));
+        Assert.Equal("请求参数无效。", operation.Responses["400"].Description);
+        Assert.Equal("ApiError", operation.Responses["400"].Content["application/problem+json"].Schema.Reference.Id);
+        Assert.Equal("上游查询失败。", operation.Responses["502"].Description);
+        Assert.Equal("ApiError", operation.Responses["502"].Content["application/problem+json"].Schema.Reference.Id);
+    }
+
+    [Fact]
     public void Apply_leaves_the_operation_untouched_when_the_member_is_empty()
     {
         var operation = Operation();

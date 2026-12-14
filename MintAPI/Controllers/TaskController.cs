@@ -6,14 +6,15 @@ using MintAPI.Services.Preview;
 
 namespace MintAPI.Controllers;
 
-/// <summary>运维任务：清缓存、打包日志。</summary>
+/// <summary>运维任务（清缓存、打包日志）。</summary>
 [ApiController]
 [Route("task")]
 public class TaskController(
     IBeatmapPreviewService preview,
     ILogger<TaskController> logger, StoragePaths paths) : ControllerBase
 {
-    /// <summary>清空谱面 osu! 文件、预览产物、谱包与下载的头像、Banner、徽章缓存；保留用户上传的背景。</summary>
+    /// <summary>清理磁盘资源与预览缓存。</summary>
+    /// <remarks>清理 .osu 文件、预览产物及下载的头像、Banner、徽章缓存；保留用户上传的背景、Redis 缓存与 OAuth 令牌。</remarks>
     /// <response code="200">清理完成。</response>
     /// <response code="500">清理过程中出错。</response>
     [HttpPost("clear_cache")]
@@ -62,7 +63,7 @@ public class TaskController(
         return Ok(new { message = "Cache cleared" });
     }
 
-    /// <summary>把日志目录打包成 zip 下载。</summary>
+    /// <summary>将日志目录打包为 ZIP 下载。</summary>
     /// <response code="200">logs.zip。</response>
     /// <response code="404">没有日志目录。</response>
     /// <response code="500">打包失败。</response>

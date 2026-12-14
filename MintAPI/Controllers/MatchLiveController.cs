@@ -8,13 +8,14 @@ namespace MintAPI.Controllers;
 
 public sealed record CreateLiveSubscription(int MatchId, string Scope);
 
-/// <summary>多人比赛实时订阅、增量事件与单局图片。</summary>
+/// <summary>多人比赛实时追踪。</summary>
 [ApiController]
 [Route("multiplayer/live")]
 public sealed class MatchLiveController(MatchLiveService live, MultiplayerTheme renderer,
     IHostEnvironment environment, ILogger<MatchLiveController> logger) : ControllerBase
 {
-    /// <summary>建立或续期订阅；相同比赛共享查询，相同 scope 重复订阅返回原 ID。</summary>
+    /// <summary>创建或续期实时比赛订阅。</summary>
+    /// <remarks>相同比赛共享查询，相同 scope 重复订阅返回原订阅 ID。</remarks>
     /// <param name="request">比赛 ID 和调用方命名空间，例如 bot:qq:群号。</param>
     /// <response code="200">订阅 ID、当前快照和增量游标。</response>
     /// <response code="400">参数无效。</response>
@@ -30,18 +31,21 @@ public sealed class MatchLiveController(MatchLiveService live, MultiplayerTheme 
             return Ok(await live.SubscribeAsync(request.MatchId, request.Scope.Trim(), HttpContext.RequestAborted));
         });
 
-    /// <summary>取消订阅；无订阅时停止查询，短期保留比赛数据。</summary>
+    /// <summary>取消实时比赛订阅。</summary>
+    /// <remarks>所有订阅取消后停止轮询该房间，短期保留比赛数据。</remarks>
     /// <param name="id">订阅 ID。</param>
     /// <response code="204">取消成功。</response>
     /// <response code="410">订阅不存在或已过期。</response>
     [HttpDelete("subscriptions/{id}")]
+    [ProducesResponseType(204)]
     public Task<IActionResult> Unsubscribe(string id) => RunAsync(async () =>
     {
         await live.UnsubscribeAsync(id, HttpContext.RequestAborted);
         return NoContent();
     });
 
-    /// <summary>读取 after 之后的更新并续期；保存返回的 cursor 可断线补取。</summary>
+    /// <summary>增量拉取实时比赛更新。</summary>
+    /// <remarks>读取 after 之后的更新并续期；保存返回的 cursor 可断线补取。</remarks>
     /// <param name="id">订阅 ID。</param>
     /// <param name="after">MintAPI 更新游标，首次使用订阅返回的 cursor；不是 osu! event ID。</param>
     /// <response code="200">快照、更新列表和新 cursor；无变化时 updates 为空。</response>
@@ -52,7 +56,8 @@ public sealed class MatchLiveController(MatchLiveService live, MultiplayerTheme 
     public Task<IActionResult> Updates(string id, [FromQuery] long after = 0) => RunAsync(async () =>
         after < 0 ? BadRequest("after 必须非负。") : Ok(await live.UpdatesAsync(id, after, HttpContext.RequestAborted)));
 
-    /// <summary>渲染已追踪比赛的指定局，进行中返回开局图，结束返回成绩图，无成绩返回中止图。</summary>
+    /// <summary>渲染实时比赛单局结果图 PNG。</summary>
+    /// <remarks>按对局状态返回开局图、成绩结算图或中止图。</remarks>
     /// <param name="mp_id">比赛 ID。</param>
     /// <param name="game_id">游戏 ID。</param>
     /// <response code="200">PNG 单局图片。</response>
@@ -69,7 +74,8 @@ public sealed class MatchLiveController(MatchLiveService live, MultiplayerTheme 
         return File(await renderer.RenderLiveGameAsync(room, game_id, HttpContext.RequestAborted), "image/png");
     });
 
-    /// <summary>仅开发环境：将 109975520 的 mock 推进一阶段（等待→开局→结算→关闭）。</summary>
+    /// <summary>推进模拟比赛状态（仅开发环境）。</summary>
+    /// <remarks>将固定模拟房间 109975520 推进一阶段（等待→开局→结算→关闭）。</remarks>
     /// <response code="200">模拟比赛快照。</response>
     /// <response code="404">非开发环境、mock 未启用或未订阅。</response>
     [HttpPost("mock/109975520/advance")]
@@ -77,10 +83,11 @@ public sealed class MatchLiveController(MatchLiveService live, MultiplayerTheme 
     public Task<IActionResult> AdvanceMock() => RunAsync(async () =>
         !environment.IsDevelopment() ? NotFound() : Ok(await live.AdvanceMockAsync(HttpContext.RequestAborted)));
 
-    /// <summary>仅开发环境：重新开始 mock 重放，订阅和更新游标保持有效。</summary>
+    /// <summary>重置模拟比赛状态（仅开发环境）。</summary>
+    /// <remarks>重新开始 mock 重放，现有订阅和更新游标保持有效。</remarks>
     /// <response code="200">重置后的模拟快照。</response>
     /// <response code="404">非开发环境、mock 未启用或未订阅。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="502">上游服务查询失败。</response>
     [HttpPost("mock/109975520/reset")]
     [Produces("application/json", "application/problem+json")]
     public Task<IActionResult> ResetMock() => RunAsync(async () =>

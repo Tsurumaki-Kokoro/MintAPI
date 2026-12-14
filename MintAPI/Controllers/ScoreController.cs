@@ -9,7 +9,7 @@ using MintOsuApi.Models;
 
 namespace MintAPI.Controllers;
 
-/// <summary>成绩图：最近游玩、最好成绩、指定谱面成绩。</summary>
+/// <summary>成绩渲染、BP 分析与谱面成绩查询。</summary>
 [ApiController]
 [Route("score")]
 public class ScoreController(
@@ -20,7 +20,8 @@ public class ScoreController(
     HistoryService history,
     ILogger<ScoreController> logger) : ControllerBase
 {
-    /// <summary>渲染最近游玩的单条成绩或区间列表；default 单成绩使用紧凑横版，列表使用竖版。</summary>
+    /// <summary>渲染最近游玩成绩或列表 PNG。</summary>
+    /// <remarks>省略 recent_end 返回单条横版成绩图，指定 recent_end 返回竖版区间列表（最多 20 条，仅支持 default 主题）。</remarks>
     /// <param name="platform">平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="game_mode">模式 0–3，默认使用绑定模式。</param>
@@ -33,7 +34,7 @@ public class ScoreController(
     /// <response code="400">请求参数无效。</response>
     /// <response code="404">用户未绑定，或没有游玩记录。</response>
     /// <response code="500">内部处理或渲染失败。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="502">上游服务查询失败。</response>
     [HttpGet("recent_play")]
     [Produces("image/png", "application/problem+json")]
     public async Task<IActionResult> RecentPlay(
@@ -95,7 +96,7 @@ public class ScoreController(
         return await RenderScoreAsync(scores[0], userInfo, mode, theme, $"RECENT PLAY · #{recent_index}", compact: true);
     }
 
-    /// <summary>渲染第 N 个最好成绩（BP）；default 使用紧凑横版。</summary>
+    /// <summary>渲染单条 BP 成绩 PNG。</summary>
     /// <param name="platform">平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="game_mode">模式 0–3，默认使用绑定模式。</param>
@@ -106,6 +107,7 @@ public class ScoreController(
     /// <response code="400">请求参数无效。</response>
     /// <response code="404">用户未绑定，或 BP 序号超出成绩数量。</response>
     /// <response code="500">内部处理或渲染失败。</response>
+    /// <response code="502">上游 osu! 服务查询失败。</response>
     [HttpGet("best_play")]
     [Produces("image/png", "application/problem+json")]
     public async Task<IActionResult> BestPlay(
@@ -117,7 +119,8 @@ public class ScoreController(
         [FromQuery] bool? legacy_only = null)
         => await GetBestPlayAsync(platform, platform_uid, game_mode, best_index, theme, legacy_only, null);
 
-    /// <summary>渲染 BP 区间列表，最多 20 条。</summary>
+    /// <summary>渲染 BP 区间列表 PNG。</summary>
+    /// <remarks>默认第 1–10 条，单次最多 20 条。</remarks>
     /// <param name="platform">平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="game_mode">模式 0–3，默认绑定模式。</param>
@@ -125,9 +128,9 @@ public class ScoreController(
     /// <param name="best_end">区间终点（含），1–100，最多 20 条。</param>
     /// <param name="legacy_only">true 仅 Stable，false 包含 Lazer，省略使用 API 默认。</param>
     /// <response code="200">PNG 列表图。</response>
-    /// <response code="400">无效区间或取成绩失败。</response>
+    /// <response code="400">区间或参数无效。</response>
     /// <response code="404">用户未绑定或没有 BP。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="502">上游服务查询失败。</response>
     [HttpGet("best_plays")]
     [Produces("image/png", "application/problem+json")]
     public Task<IActionResult> BestPlays(
@@ -136,7 +139,8 @@ public class ScoreController(
         [FromQuery] int best_end = 10, [FromQuery] bool? legacy_only = null)
         => GetBestPlayAsync(platform, platform_uid, game_mode, best_index, "default", legacy_only, best_end);
 
-    /// <summary>读取绑定玩家前 100 条 BP 中的去重谱面集，供音频猜歌等接入方选题。</summary>
+    /// <summary>获取前 100 BP 的去重谱面集列表。</summary>
+    /// <remarks>返回去重后的谱面集元数据及首个关联难度 ID/模式。</remarks>
     /// <param name="platform">绑定平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="game_mode">模式 0–3，默认使用绑定模式。</param>
@@ -255,7 +259,8 @@ public class ScoreController(
         return await RenderScoreAsync(scores[0], userInfo, mode, theme, $"BEST PLAY · #{best_index}", compact: true);
     }
 
-    /// <summary>渲染近 N 日新增 BP，筛选当前前 200 BP，保留原 BP 排名。</summary>
+    /// <summary>渲染近 N 日新增 BP 列表 PNG。</summary>
+    /// <remarks>筛选当前前 200 BP 中在窗口内完成且仍在榜的成绩，保留原 BP 排名。</remarks>
     /// <param name="platform">平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="days">回溯天数，1–365，默认近 24 小时。</param>
@@ -307,7 +312,8 @@ public class ScoreController(
         }
     }
 
-    /// <summary>分析前 100 BP 的少量 miss 或掉连成绩，渲染理论 FC 和加权 PP 提升。</summary>
+    /// <summary>渲染 BP 补 FC 收益分析图 PNG。</summary>
+    /// <remarks>分析前 100 BP 中可修复的掉连或少量 Miss 成绩，最多展示收益最高的 12 项。</remarks>
     /// <param name="platform">平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="game_mode">模式 0–3，默认绑定模式。</param>
@@ -347,7 +353,8 @@ public class ScoreController(
         }
     }
 
-    /// <summary>渲染指定用户在指定谱面上的成绩图；default 使用紧凑横版。</summary>
+    /// <summary>渲染指定谱面的玩家成绩 PNG。</summary>
+    /// <remarks>有榜谱面取官网成绩，无榜谱面取本地采集最近一条成绩。</remarks>
     /// <param name="platform">平台。</param>
     /// <param name="platform_uid">平台用户 ID。</param>
     /// <param name="beatmap_id">谱面 ID。</param>
@@ -357,7 +364,7 @@ public class ScoreController(
     /// <response code="400">请求参数无效。</response>
     /// <response code="404">用户未绑定，或该谱面没有该用户的成绩。</response>
     /// <response code="500">取用户信息或渲染成绩失败。</response>
-    /// <response code="502">上游服务查询失败；返回统一错误 JSON。</response>
+    /// <response code="502">上游服务查询失败。</response>
     [HttpGet("user_score")]
     [Produces("image/png", "application/json", "text/plain", "application/problem+json")]
     public async Task<IActionResult> UserScore(

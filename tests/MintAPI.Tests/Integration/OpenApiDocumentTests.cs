@@ -215,4 +215,46 @@ public class OpenApiDocumentTests
             Assert.Equal(text.Trim(), text);
         });
     }
+
+    [Fact]
+    public async Task Document_populates_tag_descriptions_from_controller_summaries()
+    {
+        using var document = await GetDocumentAsync();
+        var tags = document.RootElement.GetProperty("tags").EnumerateArray()
+            .ToDictionary(
+                t => t.GetProperty("name").GetString()!,
+                t => t.GetProperty("description").GetString());
+
+        Assert.False(string.IsNullOrWhiteSpace(tags["Beatmap"]));
+        Assert.False(string.IsNullOrWhiteSpace(tags["User"]));
+        Assert.False(string.IsNullOrWhiteSpace(tags["MatchLive"]));
+    }
+
+    [Fact]
+    public async Task Documented_error_responses_are_emitted_as_problem_json()
+    {
+        using var document = await GetDocumentAsync();
+        Assert.True(document.RootElement.GetProperty("components").GetProperty("schemas")
+            .TryGetProperty("ApiError", out _));
+
+        var responses = document.RootElement.GetProperty("paths")
+            .GetProperty("/beatmap/beatmap").GetProperty("get").GetProperty("responses");
+
+        foreach (var status in new[] { "400", "404", "500", "502" })
+        {
+            var problemJson = responses.GetProperty(status).GetProperty("content")
+                .GetProperty("application/problem+json");
+            Assert.Equal("#/components/schemas/ApiError",
+                problemJson.GetProperty("schema").GetProperty("$ref").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Operation_places_details_in_description_from_remarks()
+    {
+        var operation = await GetOperationAsync("/beatmap/beatmap", "get");
+
+        Assert.False(string.IsNullOrWhiteSpace(operation.GetProperty("summary").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(operation.GetProperty("description").GetString()));
+    }
 }

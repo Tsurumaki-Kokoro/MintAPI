@@ -14,7 +14,8 @@ namespace MintAPI.Controllers;
 public sealed class AvatarCardController(AppDbContext db, IOsuApiService osuApi, AvatarCardTheme theme,
     ILogger<AvatarCardController> logger) : ControllerBase
 {
-    /// <summary>生成淡紫底色的 512×512 PNG 名片，显示玩家头像、国旗和用户名。</summary>
+    /// <summary>生成 512×512 方形玩家名片 PNG。</summary>
+    /// <remarks>淡紫底色，显示头像、国旗与 osu! 用户名，不含水印和绘制日期。</remarks>
     /// <param name="user">直接指定 osu! 数字 UID 或用户名，优先于平台绑定身份。</param>
     /// <param name="platform">未提供 user 时使用的绑定平台，例如 qq。</param>
     /// <param name="platform_uid">未提供 user 时使用的平台用户 ID。</param>
