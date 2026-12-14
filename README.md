@@ -54,7 +54,7 @@ MintAPI 由 [**HitCircleAPI**](https://github.com/Tsurumaki-Kokoro/HitCircle-API
 - **Windows x64**：解压 Windows 包，以管理员身份运行 `install.ps1`。可代装 MySQL，缓存填写已有 Redis 服务地址。
 - **Docker Compose**：解压 Compose 包，运行 `configure.sh` 或 `configure.ps1`，填写镜像版本和 osu! 凭证。
 
-安装、配置、升级和服务管理见 [部署文档](docs/deployment.md)。从源码运行见 [开发指南](docs/development.md)。
+安装、配置、升级和服务管理见 [部署文档](docs/deploy/deployment.md)、[配置参考](docs/deploy/configuration.md) 与 [数据库与迁移](docs/deploy/database-migrations.md)。从源码运行见 [开发指南](docs/dev/development.md)。
 
 业务接口通过 `access_token` 请求头传入 API Key。例如：
 
@@ -71,20 +71,20 @@ curl --fail 'http://localhost:8080/beatmap/beatmap?beatmap_id=1949106' \
 
 | 主题 | 文档 |
 | --- | --- |
-| 玩家 | [周报、对比与动态订阅](docs/player-features.md) · [头像卡](docs/avatar-card.md) · [排行榜](docs/user-ranking.md) |
-| 成绩与历史 | [成绩主题](docs/score-themes.md) · [历史记录](docs/history.md) |
-| 谱面 | [信息图](docs/beatmap-info.md) · [搜索](docs/beatmap-search.md) · [预览与视频](docs/beatmap-preview.md) |
-| 多人比赛 | [历史与评分](docs/multiplayer.md) · [实时订阅](docs/matchlive.md) |
-| 运维与接入 | [服务信息与帮助](docs/service-info.md) · [配置](docs/configuration.md) · [数据库迁移](docs/database-migrations.md) · [错误码](docs/api-errors.md) |
-| API 客户端 | [MintOsuApi 开发](docs/mint-osuapi-development.md) |
+| 部署与运维 | [部署与升级](docs/deploy/deployment.md) · [配置参考](docs/deploy/configuration.md) · [数据库迁移](docs/deploy/database-migrations.md) |
+| 接入基础 | [鉴权与错误码](docs/api/api-errors.md) · [服务信息、健康检查与任务](docs/api/system.md) |
+| 玩家与动态 | [用户、资料卡与排行榜](docs/api/users.md) · [玩家动态订阅](docs/api/player-watch.md) |
+| 成绩与对比 | [成绩、BP 分析与同图对比](docs/api/scores.md) |
+| 谱面与预览 | [谱面信息、搜索与预览](docs/api/beatmaps.md) |
+| 多人比赛 | [多人比赛历史与实时追踪](docs/api/multiplayer.md) |
 
 控制器业务错误使用 `application/problem+json`，包含 `status`、`code`、`message` 和 `traceId`；图片接口的错误也按此格式返回。接入方应根据状态码及 `code` 判断结果。
 
 ## 开发
 
-- [开发指南](docs/development.md)：环境准备、源码运行、测试与渲染预览。
-- [MintOsuApi 联调](docs/mint-osuapi-development.md)：相邻客户端仓库与 Docker 构建。
-- [发布维护](docs/releasing.md)：版本标签、Actions、Release 和 Docker Hub。
+- [文档总览](docs/README.md)：按角色浏览全部文档。
+- [开发指南](docs/dev/development.md)：环境准备、源码运行、MintOsuApi 联调、Docker 构建与测试。
+- [发布维护](docs/dev/releasing.md)：版本标签、Actions、Release 和 Docker Hub。
 
 欢迎通过 [Issues](https://github.com/Tsurumaki-Kokoro/MintAPI/issues) 反馈问题或提交 Pull Request。接口变更请同步文档与测试，图片变更请附渲染结果。
 

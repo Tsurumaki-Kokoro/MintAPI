@@ -1,0 +1,255 @@
+# 用户、资料卡与排行榜
+
+所有接口均通过 `access_token` 请求头鉴权。错误格式见 [鉴权与错误响应](api-errors.md)。
+
+## 账号绑定
+
+### 绑定账号
+
+`POST /users/bind` 将平台账号与 osu! 用户绑定（默认游戏模式为 `0`）。
+
+| 字段 | 位置 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `osuUsername` | Body | 是 | osu! 用户名或 UID |
+| `platform` | Body | 是 | 平台标识（如 `qq`、`discord`） |
+| `platformUid` | Body | 是 | 平台用户 ID |
+
+```http
+POST /users/bind
+access_token: YOUR_API_KEY
+Content-Type: application/json
+
+{"osuUsername":"peppy","platform":"qq","platformUid":"123456"}
+```
+
+成功返回 `200 {"message":"bind user success"}`。已绑定返回 `409 CONFLICT`；上游查询失败返回 `502 OSU_API_UNAVAILABLE`。
+
+### 解除绑定
+
+`POST /users/unbind` 解除指定平台账号的绑定关系。
+
+```http
+POST /users/unbind
+access_token: YOUR_API_KEY
+Content-Type: application/json
+
+{"platform":"qq","platformUid":"123456"}
+```
+
+成功返回 `200 {"message":"unbind user success"}`；未绑定返回 `404 USER_NOT_BOUND`。
+
+### 修改默认模式
+
+`POST /users/update_mode` 修改已绑定账号的默认游戏模式。
+
+```http
+POST /users/update_mode
+access_token: YOUR_API_KEY
+Content-Type: application/json
+
+{"platform":"qq","platformUid":"123456","gameMode":0}
+```
+
+成功返回 `200 {"message":"update user game mode success"}`；未绑定返回 `404 USER_NOT_BOUND`。
+
+### 批量筛选已绑定用户
+
+`POST /users/bindings` 从候选平台用户列表中筛选出已绑定的用户（不请求 osu! API）。
+
+| 字段 | 位置 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `platform` | Body | 是 | 平台标识 |
+| `platformUids` | Body | 是 | 平台用户 ID 数组，1–100 项 |
+
+```http
+POST /users/bindings
+access_token: YOUR_API_KEY
+Content-Type: application/json
+
+{"platform":"qq","platformUids":["123456","789012"]}
+```
+
+响应示例：
+
+```json
+{ "platform_uids": ["123456"] }
+```
+
+无已绑定用户时返回空数组。
+
+## 资料卡与自定义背景
+
+### 玩家资料卡
+
+`GET /user_info` 渲染玩家信息卡 PNG，支持通过绑定身份或直接指定 `user_name` 查询。
+
+| 参数 | 位置 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `platform` | Query | 条件 | — | 绑定平台；未传 `user_name` 时与 `platform_uid` 同填 |
+| `platform_uid` | Query | 条件 | — | 平台用户 ID |
+| `user_name` | Query | 条件 | — | 直接指定 osu! 用户名或 UID（免绑定） |
+| `game_mode` | Query | 否 | 绑定模式或 `0` | 模式 `0`–`3` |
+| `compare_with` | Query | 否 | `0` | 对比 N 天前最近历史快照；`0` 或省略时对比当日快照 |
+| `theme` | Query | 否 | `default` | 渲染主题：`default` 或 `yaowan` |
+
+```text
+GET /user_info?platform=qq&platform_uid=123456&theme=default
+GET /user_info?user_name=peppy&game_mode=0&compare_with=7
+```
+
+成功返回 `image/png`。
+
+### 上传自定义背景
+
+`POST /user_info/update_background` 为已绑定用户上传资料卡背景图（当 osu! Banner 获取失败时回退使用）。
+
+| 字段 | 位置 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `platform` | Form | 是 | 绑定平台 |
+| `platform_uid` | Form | 是 | 平台用户 ID |
+| `background_file` | Form | 是 | 非空图片文件（`multipart/form-data`） |
+
+成功返回 `200 {"message":"Background updated successfully"}`。
+
+### 方形名片
+
+`GET /user_info/avatar_card` 返回 512×512 PNG 方形名片（仅包含头像、国旗与 osu! 用户名，不含水印及日期）。
+
+| 参数 | 位置 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `user` | Query | 条件 | osu! UID 或用户名，优先于平台参数 |
+| `platform` | Query | 条件 | 未提供 `user` 时必填 |
+| `platform_uid` | Query | 条件 | 未提供 `user` 时必填 |
+
+```text
+GET /user_info/avatar_card?user=peppy
+GET /user_info/avatar_card?platform=qq&platform_uid=123456
+```
+
+成功返回 `image/png`；缺少国旗时显示国家代码。
+
+## PP 预测与 BP 分析
+
+### 目标 PP 计算
+
+`GET /user_info/extra/performance_control` 计算达到目标总 PP 所需的单图 PP 及在当前 BP 中的位置（使用玩家绑定模式）。
+
+| 参数 | 位置 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `platform` | Query | 是 | 绑定平台 |
+| `platform_uid` | Query | 是 | 平台用户 ID |
+| `pp` | Query | 是 | 目标总 PP 数值 |
+
+```text
+GET /user_info/extra/performance_control?platform=qq&platform_uid=123456&pp=8000
+```
+
+响应示例：
+
+```json
+{ "required_pp": 320.5, "position": 12 }
+```
+
+### BP 综合分析图
+
+`GET /user_info/extra/performance_analyze` 渲染绑定玩家前 100 BP 的综合分析图。
+
+| 参数 | 位置 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `platform` | Query | 是 | — | 绑定平台 |
+| `platform_uid` | Query | 是 | — | 平台用户 ID |
+| `game_mode` | Query | 否 | 绑定模式 | 模式 `0`–`3` |
+| `theme` | Query | 否 | `default` | 仅支持 `default` |
+
+成功返回 `image/png`。
+
+## 历史趋势
+
+`GET /user_info/history` 查询玩家每日 PP 与全球排名趋势，合并本地每日快照与 osu!track 只读数据（同日期优先本地）。调度配置见 [配置参考](../deploy/configuration.md#history)。
+
+| 参数 | 位置 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `platform` | Query | 是 | — | 绑定平台 |
+| `platform_uid` | Query | 是 | — | 平台用户 ID |
+| `game_mode` | Query | 否 | 绑定模式 | 模式 `0`–`3` |
+| `days` | Query | 否 | `0` | 回溯天数 `0`–`3650`；`0` 返回全部本地历史，外部历史使用 `OsuTrackDefaultDays` |
+| `format` | Query | 否 | `json` | `json` 或 `png` |
+
+```text
+GET /user_info/history?platform=qq&platform_uid=123456&days=30&format=json
+```
+
+JSON 响应示例：
+
+```json
+{
+  "user_id": "2",
+  "game_mode": 0,
+  "sources": ["local", "osutrack"],
+  "points": [
+    { "date": "2026-10-18", "pp": 8120.4, "globalRank": 12345, "source": "local" }
+  ]
+}
+```
+
+无任何历史数据时返回 `404 HISTORY_NOT_FOUND`。
+
+## 个人周报
+
+`GET /user_info/weekly` 渲染指定完整自然周的个人周报 PNG，包含 PP/排名变化、活动概览、每日 PP 曲线及本周新增 BP（最多展示 3 条）。
+
+| 参数 | 位置 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `platform` | Query | 是 | — | 绑定平台 |
+| `platform_uid` | Query | 是 | — | 平台用户 ID |
+| `game_mode` | Query | 否 | 绑定模式 | 模式 `0`–`3` |
+| `week_start` | Query | 否 | 上一完整自然周周一 | 已结束自然周的周一（`yyyy-MM-dd`，2000 年起） |
+
+```text
+GET /user_info/weekly?platform=qq&platform_uid=123456&week_start=2026-10-12
+```
+
+- 统计区间为周一至下周一（按 `History:TimeZone` 划分）；缺少边界快照时对应增量为 `—`。
+- 新增 BP 取自下周一前 100 BP 快照，需设置 `History:BestSnapshotEnabled=true`；全周无任何资料和期末 BP 快照返回 `404 HISTORY_NOT_FOUND`。
+
+## 绑定用户排行榜
+
+`POST /users/ranking` 返回指定模式全员排名；`POST /users/ranking/top5` 返回四模式各自的前五名（不足五人返回全部）。
+
+| 参数 | 位置 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `game_mode` | Query | 仅 `/ranking` 必填 | — | 模式 `0`–`3` |
+| `format` | Query | 否 | `png` | `png` 或 `json` |
+| `platform` | Body | 是 | — | 平台标识 |
+| `platformUids` | Body | 是 | — | 平台用户 ID 列表，1–100 项（自动去重） |
+
+```http
+POST /users/ranking?game_mode=0&format=json
+access_token: YOUR_API_KEY
+Content-Type: application/json
+
+{"platform":"qq","platformUids":["123456","789012"]}
+```
+
+单模式 JSON 响应示例（`top5` 返回四个该结构组成的数组）：
+
+```json
+{
+  "gameMode": 0,
+  "users": [
+    {
+      "platformUid": "123456",
+      "osuUid": "2",
+      "username": "peppy",
+      "rank": 100,
+      "pp": 12000.5,
+      "acc": 98.6,
+      "avatarUrl": "https://a.ppy.sh/2",
+      "countryCode": "AU"
+    }
+  ]
+}
+```
+
+- 按全球 `rank` 升序排列，无排名者置后，缺失统计为 `null`。
+- 列表中存在任一未绑定 ID 时返回 `404 USER_NOT_BOUND`；可先调用 `POST /users/bindings` 过滤候选列表。

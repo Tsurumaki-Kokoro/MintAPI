@@ -75,7 +75,7 @@ def package(rid, version, output, with_mysql=True):
     launcher = 'install.ps1' if rid.startswith('win') else 'install.sh'
     shutil.copy2(ROOT / 'deploy' / launcher, stage)
     shutil.copy2(ROOT / 'LICENSE', stage)
-    run(sys.executable, ROOT / 'scripts/export-doc.py', ROOT / 'docs/deployment.md', stage / 'DEPLOYMENT.md', '--ref', f'v{version}')
+    run(sys.executable, ROOT / 'scripts/export-doc.py', ROOT / 'docs/deploy/deployment.md', stage / 'DEPLOYMENT.md', '--ref', f'v{version}')
     shutil.copy2(ROOT / 'deploy/THIRD_PARTY_NOTICES.md', stage)
     if rid.startswith('win') and with_mysql:
         archive = stage / 'mysql.zip'

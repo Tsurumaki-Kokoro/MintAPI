@@ -11,7 +11,7 @@ public static class DatabaseMigrationStartup
         {
             throw new InvalidOperationException(
                 "检测到由 EnsureCreated 创建、尚未登记 EF 迁移的旧数据库。" +
-                "请先按 docs/database-migrations.md 核对 schema 并登记 InitialCreate，再启动服务。");
+                "请先按 docs/deploy/database-migrations.md 核对 schema 并登记 InitialCreate，再启动服务。");
         }
 
         await db.Database.MigrateAsync();

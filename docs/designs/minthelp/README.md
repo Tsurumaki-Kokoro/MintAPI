@@ -14,4 +14,4 @@
 MINTHELP_PREVIEW_DIR="$PWD/artifacts/minthelp" dotnet test tests/MintAPI.Tests/MintAPI.Tests.csproj --filter FullyQualifiedName~HelpRenderingTests
 ```
 
-输出 HTML 引用本机测试资源路径，分享前改为相对路径。接口接入说明见 [服务信息与帮助接口](../../service-info.md)。
+输出 HTML 引用本机测试资源路径，分享前改为相对路径。接口接入说明见 [帮助海报](../../api/system.md#帮助海报)。

@@ -246,7 +246,7 @@ jobs:
           # Small checksum files come directly from the draft Release, not the Actions artifact service.
           gh release download "$GITHUB_REF_NAME" --pattern '*.sha256' --dir artifacts
           test "$(find artifacts -maxdepth 1 -name '*.sha256' | wc -l)" -eq 2
-          python3 scripts/export-doc.py docs/deployment.md deploy/compose/DEPLOYMENT.md --ref "$GITHUB_REF_NAME"
+          python3 scripts/export-doc.py docs/deploy/deployment.md deploy/compose/DEPLOYMENT.md --ref "$GITHUB_REF_NAME"
           tar -czf artifacts/mintapi-compose.tar.gz -C deploy compose
           cd artifacts
           sed 's/\r$//' ./*.sha256 > SHA256SUMS
