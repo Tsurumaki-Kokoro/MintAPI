@@ -203,6 +203,8 @@ public class DefaultScoreTheme
         scriptObj["stars"] = stars;
         scriptObj["stars_bg_color"] = starsColor;
         scriptObj["stars_text_class"] = starsTextClass;
+        scriptObj["stars_badge_bg"] = MintAPI.Rendering.BeatmapTheme.OsuDifficultyColour.Background(stars);
+        scriptObj["stars_badge_fg"] = MintAPI.Rendering.BeatmapTheme.OsuDifficultyColour.Text(stars);
         scriptObj["mods"] = modNames;
         scriptObj["rank_list"] = rankList;
         scriptObj["acc_svg"] = BuildAccSvg(score.Accuracy, rulesetId);
