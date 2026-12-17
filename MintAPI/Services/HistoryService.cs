@@ -58,9 +58,15 @@ public sealed class HistoryService(
     private static string SummaryPayload(Score s) => JsonConvert.SerializeObject(new
     {
         id = s.Id, user_id = s.UserId, ruleset_id = s.RulesetId, ended_at = s.EndedAt,
+        started_at = s.StartedAt, is_perfect_combo = s.IsPerfectCombo,
         accuracy = s.Accuracy, passed = s.Passed, pp = s.Pp, max_combo = s.MaxCombo,
-        statistics = s.Statistics, mods = s.Mods?.Select(m => new { acronym = m.Acronym }),
-        beatmap = new { id = s.Beatmap!.Id, version = s.Beatmap.Version, mode_int = s.Beatmap.ModeInt, cs = s.Beatmap.Cs },
+        statistics = s.Statistics, mods = s.Mods,
+        beatmap = new
+        {
+            id = s.Beatmap!.Id, version = s.Beatmap.Version, mode_int = s.Beatmap.ModeInt,
+            cs = s.Beatmap.Cs, difficulty_rating = s.Beatmap.DifficultyRating,
+            beatmapset_id = s.Beatmap.BeatmapsetId, checksum = s.Beatmap.Checksum, convert = s.Beatmap.Convert
+        },
         beatmapset = new { title = (s.Beatmapset ?? s.Beatmap.Beatmapset)?.Title }
     }, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
 

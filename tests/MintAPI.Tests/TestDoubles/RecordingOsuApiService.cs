@@ -8,6 +8,10 @@ namespace MintAPI.Tests.TestDoubles;
 public sealed class RecordingOsuApiService : IOsuApiService
 {
     public Func<string, BeatmapsetSearchMode, BeatmapsetSearchCategory, BeatmapsetSearchSort?, string?, BeatmapsetSearchResult>? SearchHandler { get; set; }
+    public Func<int, int, int, double>? StarsHandler { get; set; }
+    public Task<double> GetModStarsAsync(int id, int mode, int mods, CancellationToken ct)
+        => Task.FromResult(StarsHandler?.Invoke(id, mode, mods) ?? 0);
+
     public Task<BeatmapsetSearchResult> SearchBeatmapsetsAsync(string query, BeatmapsetSearchMode mode, BeatmapsetSearchCategory category, BeatmapsetSearchSort? sort, string? cursorString, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref _callCount);

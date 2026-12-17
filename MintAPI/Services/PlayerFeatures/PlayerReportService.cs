@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MintAPI.Data;
@@ -10,7 +11,7 @@ using Newtonsoft.Json;
 namespace MintAPI.Services.PlayerFeatures;
 
 public sealed partial class PlayerReportService(AppDbContext db, IOsuApiService api, HistoryService history,
-    IOptions<HistoryOptions> options)
+    IOptions<HistoryOptions> options, IMemoryCache? starCache = null)
 {
     internal static readonly JsonSerializerSettings JsonSettings = new() { DateParseHandling = DateParseHandling.None };
     public static List<Score> Restore(string json) => JsonConvert.DeserializeObject<List<Score>>(json, JsonSettings)

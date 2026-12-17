@@ -11,7 +11,7 @@ public sealed record PlaySummary(int Mode, DateOnly Start, DateOnly End, string 
     int? PlayCountChange, int? PlaySecondsChange, int Samples, int Passed, int Maps,
     double? PassedAccuracyPercent, bool RecentLimitReached, PlayDay[] Days,
     Dictionary<string, int?> PassedJudgments, Dictionary<string, int>? ManiaKeys,
-    PlayHighlight[] Highlights, Dictionary<string, double?> ModeMetrics);
+    PlayHighlight[] Highlights, Dictionary<string, double?> ModeMetrics, RecapAnalysis Analysis);
 
 public sealed partial class PlayerReportService
 {
@@ -23,6 +23,8 @@ public sealed partial class PlayerReportService
         var today = settings.Today(DateTimeOffset.UtcNow);
         var start = today.AddDays(week ? -6 : 0);
         DateTimeOffset since = TimeZoneInfo.ConvertTimeToUtc(start.ToDateTime(TimeOnly.MinValue), zone);
+        var previousStart = start.AddDays(-7);
+        DateTimeOffset previousSince = TimeZoneInfo.ConvertTimeToUtc(previousStart.ToDateTime(TimeOnly.MinValue), zone);
         var baseline = await db.UserOsuInfoHistories.AsNoTracking().SingleOrDefaultAsync(
             x => x.OsuUserId == userId && x.GameMode == mode && x.Date == start, ct);
 
@@ -34,7 +36,7 @@ public sealed partial class PlayerReportService
             var page = await api.GetUserScoresAsync(userId, ScoreType.Recent, (GameMode)mode,
                 limit: limit, offset: offset, includeFails: true, legacyOnly: false, cancellationToken: ct);
             recent.AddRange(page);
-            if (page.Count < limit || page.Any(s => s.EndedAt < since)) break;
+            if (page.Count < limit || page.Any(s => s.EndedAt < previousSince)) break;
             capped = recent.Count >= settings.RecentLimit;
         }
         var now = DateTimeOffset.UtcNow;
@@ -42,7 +44,7 @@ public sealed partial class PlayerReportService
         if (now >= tomorrow) now = tomorrow.AddTicks(-1);
         var scores = new Dictionary<long, Score>();
         foreach (var s in recent)
-            if (s.UserId == userId && s.RulesetId == mode && s.EndedAt >= since && s.EndedAt <= now && s.Id is > 0)
+            if (s.UserId == userId && s.RulesetId == mode && s.EndedAt >= previousSince && s.EndedAt <= now && s.Id is > 0)
                 scores.TryAdd(s.Id.Value, s);
 
         if (settings.Enabled && settings.ScoreCollectionEnabled && settings.SummaryCollectionEnabled && scores.Count > 0)
@@ -51,12 +53,27 @@ public sealed partial class PlayerReportService
         // SQLite cannot compare DateTimeOffset. Filter its projected timestamps in memory.
         var local = db.ScoreHistories.AsNoTracking().Where(x => x.UserId == userId && x.GameMode == mode);
         if (db.Database.ProviderName != "Microsoft.EntityFrameworkCore.Sqlite")
-            local = local.Where(x => x.EndedAt >= since && x.EndedAt <= now);
+            local = local.Where(x => x.EndedAt >= previousSince && x.EndedAt <= now);
         await foreach (var row in local.AsAsyncEnumerable().WithCancellation(ct))
-            if (row.EndedAt >= since && row.EndedAt <= now && !scores.ContainsKey(row.ScoreId))
+            if (row.EndedAt >= previousSince && row.EndedAt <= now && !scores.ContainsKey(row.ScoreId))
                 scores[row.ScoreId] = HistoryService.RestoreScore(row.Payload);
 
-        var all = scores.Values.ToArray();
+        var all = scores.Values.Where(s => s.EndedAt >= since).OrderBy(s => s.EndedAt).ToArray();
+        var previous = scores.Values.Where(s => s.EndedAt < since).ToArray();
+        var snapshot = await db.BestPlaySnapshots.AsNoTracking().SingleOrDefaultAsync(
+            x => x.UserId == userId && x.GameMode == mode && x.Date == start, ct);
+        BpAnalysis? bp = null;
+        if (snapshot != null && all.Length > 0)
+        {
+            var live = await api.GetUserScoresAsync(userId, ScoreType.Best, (GameMode)mode,
+                limit: 100, legacyOnly: false, cancellationToken: ct);
+            bp = CompareBp(Restore(snapshot.Payload), live, snapshot.ObservedAt, since);
+        }
+        var practice = Practice(all, previous, settings.SummarySessionGapMinutes);
+        var difficulty = await DifficultyAsync(all, previous, ct);
+        var analysis = new RecapAnalysis(previousStart, Stats(previous), bp, practice, difficulty,
+            Findings(all, previous, bp, practice, difficulty, user.Statistics?.Pp - baseline?.Pp,
+                user.Statistics?.PlayTime - baseline?.PlayTime, capped));
         var passed = all.Where(x => x.Passed).ToArray();
         var days = all.GroupBy(s => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(s.EndedAt, zone).DateTime))
             .OrderBy(g => g.Key).Select(g => new PlayDay(g.Key, g.Count(), g.Count(s => s.Passed))).ToArray();
@@ -72,7 +89,7 @@ public sealed partial class PlayerReportService
             stats?.PlayCount - baseline?.PlayCount, stats?.PlayTime - baseline?.PlayTime,
             all.Length, passed.Length, all.Select(s => s.Beatmap?.Id ?? s.BeatmapId).Where(id => id > 0).Distinct().Count(),
             passed.Length == 0 ? null : Math.Round(passed.Average(s => s.Accuracy) * 100, 2),
-            capped, days, judgments, keys, best, ModeMetrics(mode, passed, judgments));
+            capped, days, judgments, keys, best, ModeMetrics(mode, passed, judgments), analysis);
     }
 
     private static Dictionary<string, double?> ModeMetrics(int mode, Score[] passed, Dictionary<string, int?> counts)

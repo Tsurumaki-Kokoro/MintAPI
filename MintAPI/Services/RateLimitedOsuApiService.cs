@@ -12,6 +12,9 @@ public sealed class RateLimitedOsuApiService(
     IOsuApiService inner,
     RateLimiter limiter) : IOsuApiService
 {
+    public Task<double> GetModStarsAsync(int id, int mode, int mods, CancellationToken ct)
+        => ExecuteAsync(() => inner.GetModStarsAsync(id, mode, mods, ct), ct);
+
     public Task<BeatmapsetSearchResult> SearchBeatmapsetsAsync(string query, BeatmapsetSearchMode mode, BeatmapsetSearchCategory category, BeatmapsetSearchSort? sort, string? cursorString, CancellationToken cancellationToken = default)
         => ExecuteAsync(() => inner.SearchBeatmapsetsAsync(query, mode, category, sort, cursorString, cancellationToken), cancellationToken);
 

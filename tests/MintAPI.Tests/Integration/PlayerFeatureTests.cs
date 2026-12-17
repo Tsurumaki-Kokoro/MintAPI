@@ -182,6 +182,9 @@ public sealed class PlayerFeatureTests
         f.Db.UserOsuInfoHistories.Add(new() { OsuUserId = 42, GameMode = mode, Date = start, Pp = 5990 });
         await f.Db.SaveChangesAsync();
         var pass = Fixture.Score(11, mode);
+        pass.StartedAt = pass.EndedAt.AddSeconds(-90);
+        pass.Mods = [new() { Acronym = "DT", Settings = new() { ["speed_change"] = 1.25 } }];
+        pass.Beatmap!.DifficultyRating = 5.4;
         pass.Statistics!.SmallTickHit = 90;
         pass.Statistics.SmallTickMiss = 10;
         pass.Beatmap!.ModeInt = mode;
@@ -203,8 +206,13 @@ public sealed class PlayerFeatureTests
         Assert.Equal(10, report.PpChange);
         Assert.Equal(98.72, report.PassedAccuracyPercent);
         Assert.True(report.PassedJudgments.ContainsKey(metric));
-        Assert.Equal(2, await f.Db.ScoreHistories.CountAsync());
+        Assert.Equal(3, await f.Db.ScoreHistories.CountAsync());
+        Assert.Equal(1, report.Analysis.PreviousSevenDays.Attempts);
         f.Api.ScoresHandler = (_, _, _, _, _, _, _) => [];
+        var saved = HistoryService.RestoreScore((await f.Db.ScoreHistories.SingleAsync(x => x.ScoreId == 11)).Payload);
+        Assert.Equal(pass.StartedAt!.Value.ToUnixTimeSeconds(), saved.StartedAt!.Value.ToUnixTimeSeconds());
+        Assert.Equal(1.25, saved.Mods![0].Settings!["speed_change"]);
+        Assert.Equal(5.4, saved.Beatmap!.DifficultyRating);
         var archived = await http.GetFromJsonAsync<PlaySummary>(path);
         Assert.Equal(2, archived!.Samples);
         Assert.Equal(report.Highlights, archived.Highlights);

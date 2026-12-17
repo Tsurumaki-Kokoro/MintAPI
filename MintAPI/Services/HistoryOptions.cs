@@ -12,6 +12,8 @@ public sealed class HistoryOptions
     public bool BestSnapshotEnabled { get; set; } = true;
     public bool ScoreCollectionEnabled { get; set; } = true;
     public bool SummaryCollectionEnabled { get; set; }
+    public int SummarySessionGapMinutes { get; set; } = 20;
+    public int SummaryStarRequests { get; set; } = 6;
     public int RecentLimit { get; set; } = 200;
     public bool OsuTrackEnabled { get; set; } = true;
     public int OsuTrackDefaultDays { get; set; } = 365;
@@ -24,7 +26,7 @@ public sealed class HistoryOptions
         try
         {
             _ = Zone;
-            return ParseTime(ScoreTime) >= ParseTime(InfoTime) && RecentLimit is >= 1 and <= 1000
+            return SummaryStarRequests is >= 0 and <= 30 && SummarySessionGapMinutes is >= 1 and <= 180 && ParseTime(ScoreTime) >= ParseTime(InfoTime) && RecentLimit is >= 1 and <= 1000
                 && OsuTrackDefaultDays is >= 1 and <= 3650;
         }
         catch (Exception ex) when (ex is FormatException or TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentException)

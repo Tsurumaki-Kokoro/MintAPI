@@ -17,6 +17,9 @@ public class OsuApiService : IOsuApiService, IDisposable
         _client = new OsuClient(clientId, clientSecret, tokenDir);
     }
 
+    public async Task<double> GetModStarsAsync(int id, int mode, int mods, CancellationToken ct)
+        => (await _client.GetBeatmapAttributesAsync(id, new MintOsuApi.Mods.Mod(mods), rulesetId: mode, ct: ct)).Attributes.StarRating;
+
     public Task<BeatmapsetSearchResult> SearchBeatmapsetsAsync(string query, BeatmapsetSearchMode mode, BeatmapsetSearchCategory category, BeatmapsetSearchSort? sort, string? cursorString, CancellationToken cancellationToken = default)
         => _client.SearchBeatmapsetsAsync(query, mode, category, sort: sort, cursorString: cursorString, ct: cancellationToken);
 
