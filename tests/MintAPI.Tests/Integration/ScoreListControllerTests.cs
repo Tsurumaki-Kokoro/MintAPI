@@ -109,8 +109,9 @@ public class ScoreListControllerTests
                 Assert.Equal(2, offset);
                 Assert.Equal(recent ? true : (bool?)null, fails);
                 Assert.False(legacy);
-                return Enumerable.Range(0, available).Select(_ => new Score
+                return Enumerable.Range(0, available).Select(i => new Score
                 {
+                    Beatmap = new Beatmap { Id = 100 + i, BeatmapsetId = 50 },
                     RulesetId = 3, Rank = Grade.A, Passed = true, Pp = 200,
                     EndedAt = DateTimeOffset.Parse("2026-09-30T08:00:00Z")
                 }).ToList();
@@ -132,6 +133,7 @@ public class ScoreListControllerTests
         {
             var file = Assert.IsType<FileContentResult>(result);
             Assert.Equal("image/png", file.ContentType);
+            Assert.Equal("3:100:50:3,4:101:50:3", controller.Response.Headers["X-Beatmap-Rows"].ToString());
             Assert.Contains("#3–4 · 2 PLAYS", renderer.Html);
             Assert.Contains(recent ? "RECENT PLAYS" : "BEST PLAYS", renderer.Html);
             Assert.Contains("osu!mania", renderer.Html);

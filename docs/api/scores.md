@@ -1,5 +1,7 @@
 # 成绩、BP 分析与同图对比
 
+最近成绩与 BP 列表通过响应头 `X-Beatmap-Rows` 返回逗号分隔的 `图中序号:难度ID:谱面集ID:模式`，未知字段留空。
+
 所有接口均通过 `access_token` 请求头鉴权。错误格式见 [鉴权与错误响应](api-errors.md)。
 
 单条最近成绩、BP 和同图成绩图片通过响应头 `X-Beatmap-Id`、`X-Beatmapset-Id`、`X-Game-Mode` 返回难度 ID、谱面集 ID 和成绩模式。

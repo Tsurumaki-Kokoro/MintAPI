@@ -72,6 +72,8 @@ public sealed class BeatmapSearchRenderingTests
         var response = Assert.IsType<FileContentResult>(await controller.SearchImage(theme, "song", page: page));
         Assert.Equal("image/png", response.ContentType);
         Assert.Equal("2", controller.Response.Headers["X-Page-Count"]);
+        Assert.Equal(page == 1 ? "1::1:,2::2:,3::3:,4::4:,5::5:" : "6::6:,7::7:",
+            controller.Response.Headers["X-Beatmap-Rows"].ToString());
         Assert.Equal("next", controller.Response.Headers["X-Next-Cursor"]);
         Assert.Equal(count, capture.Html.Split("<article class='row'>").Length - 1);
         Assert.IsType<BadRequestObjectResult>(await controller.SearchImage(theme, "song", page: 3));

@@ -52,7 +52,10 @@ public sealed class BeatmapSearchController(
         Response.Headers["X-Total"] = result.Total.ToString();
         if (!string.IsNullOrEmpty(result.CursorString)) Response.Headers["X-Next-Cursor"] = result.CursorString;
         var sets = result.Beatmapsets.Skip((page - 1) * 5).Take(5).ToArray();
-        return File(await theme.RenderAsync(sets, query!.Trim(), mode, status, page, pages, result.Total, ct), "image/png");
+        var image = await theme.RenderAsync(sets, query!.Trim(), mode, status, page, pages, result.Total, ct);
+        Response.Headers["X-Beatmap-Rows"] = string.Join(",", sets.Select((set, i) =>
+            $"{(page - 1) * 5 + i + 1}::{set.Id}:"));
+        return File(image, "image/png");
     }
 
     private static readonly Dictionary<string, BeatmapsetSearchCategory> Categories = new(StringComparer.OrdinalIgnoreCase)

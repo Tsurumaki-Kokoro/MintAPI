@@ -429,6 +429,8 @@ public class ScoreController(
             var image = recent
                 ? await scoreTheme.RenderRecentListAsync(scores, user, firstIndex, HttpContext.RequestAborted)
                 : await scoreTheme.RenderBestListAsync(scores, user, firstIndex, HttpContext.RequestAborted);
+            Response.Headers["X-Beatmap-Rows"] = string.Join(",", scores.Select((score, i) =>
+                $"{firstIndex + i}:{score.Beatmap?.Id}:{score.Beatmapset?.Id ?? score.Beatmap?.BeatmapsetId}:{score.RulesetId}"));
             return File(image, "image/png");
         }
         catch (Exception ex) when (ex is not RetryableException && ex is not OperationCanceledException)
