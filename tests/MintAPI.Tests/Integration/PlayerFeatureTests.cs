@@ -169,6 +169,59 @@ public sealed class PlayerFeatureTests
     }
 
     [Theory]
+    [InlineData(0, "sliderTailHit")]
+    [InlineData(1, "100")]
+    [InlineData(2, "fruit")]
+    [InlineData(3, "MAX")]
+    public async Task Play_summary_combines_live_and_saved_attempts_once(int mode, string metric)
+    {
+        await using var f = new Fixture(); await f.InitAsync();
+        f.Db.Users.Add(new() { Platform = "qq", PlatformUid = "123", OsuUserId = 42, GameMode = mode });
+        f.HistoryOptions.Value.SummaryCollectionEnabled = true;
+        var start = f.HistoryOptions.Value.Today(DateTimeOffset.UtcNow).AddDays(-6);
+        f.Db.UserOsuInfoHistories.Add(new() { OsuUserId = 42, GameMode = mode, Date = start, Pp = 5990 });
+        await f.Db.SaveChangesAsync();
+        var pass = Fixture.Score(11, mode);
+        pass.Statistics!.SmallTickHit = 90;
+        pass.Statistics.SmallTickMiss = 10;
+        pass.Beatmap!.ModeInt = mode;
+        pass.Beatmap.Cs = 4;
+        var fail = Fixture.Score(12, mode); fail.Passed = false;
+        var old = Fixture.Score(13, mode); old.EndedAt = DateTimeOffset.UtcNow.AddDays(-8);
+        f.Api.ScoresHandler = (_, type, _, _, _, fails, _) =>
+        {
+            Assert.True(fails);
+            Assert.Equal(ScoreType.Recent, type);
+            return [pass, fail, pass, old];
+        };
+        await using var app = await AppAsync(f, new CaptureRenderer());
+        using var http = Http(app);
+        const string path = "/user_info/play_summary?platform=qq&platform_uid=123&period=last7days";
+        var report = await http.GetFromJsonAsync<PlaySummary>(path);
+        Assert.Equal(2, report!.Samples);
+        Assert.Equal(1, report.Passed);
+        Assert.Equal(10, report.PpChange);
+        Assert.Equal(98.72, report.PassedAccuracyPercent);
+        Assert.True(report.PassedJudgments.ContainsKey(metric));
+        Assert.Equal(2, await f.Db.ScoreHistories.CountAsync());
+        f.Api.ScoresHandler = (_, _, _, _, _, _, _) => [];
+        var archived = await http.GetFromJsonAsync<PlaySummary>(path);
+        Assert.Equal(2, archived!.Samples);
+        Assert.Equal(report.Highlights, archived.Highlights);
+        Assert.Equal(report.ModeMetrics, archived.ModeMetrics);
+        if (mode == 2) Assert.Equal(.9, archived.ModeMetrics["tinyDropletHitRate"]);
+        if (mode == 3) Assert.Equal(1, archived.ManiaKeys!["4K"]);
+        Assert.Equal(0, (await http.GetFromJsonAsync<PlaySummary>(path + $"&game_mode={(mode + 1) % 4}"))!.Samples);
+        f.Api.ScoresHandler = (_, _, _, _, _, _, _) => throw new HttpRequestException("private-osu");
+        http.DefaultRequestHeaders.Accept.ParseAdd("image/png");
+        using var response = await http.GetAsync(path);
+        await ApiErrorAssertions.AssertAsync(response, new(502, "OSU_API_UNAVAILABLE", ""), "private-");
+    }
+
+    [Theory]
+    [InlineData("/user_info/play_summary?platform=qq&platform_uid=missing", "USER_NOT_BOUND", 404)]
+    [InlineData("/user_info/play_summary?platform=qq&platform_uid=123&period=bad", "INVALID_ARGUMENT", 400)]
+    [InlineData("/user_info/play_summary?platform=qq&platform_uid=123&game_mode=4", "INVALID_ARGUMENT", 400)]
     [InlineData("/user_info/weekly?platform=qq&platform_uid=missing", "USER_NOT_BOUND", 404)]
     [InlineData("/user_info/weekly?platform=qq&platform_uid=123", "HISTORY_NOT_FOUND", 404)]
     [InlineData("/user_info/weekly?platform=qq&platform_uid=missing&week_start=2099-01-01", "INVALID_ARGUMENT", 400)]

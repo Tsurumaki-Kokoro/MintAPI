@@ -26,10 +26,20 @@ public sealed class HistoryService(
     public static bool HasLeaderboard(RankStatus status) => status is
         RankStatus.Ranked or RankStatus.Approved or RankStatus.Qualified or RankStatus.Loved;
 
-    public async Task<int> SaveScoresAsync(IEnumerable<Score> scores, CancellationToken ct)
+    // A live summary and the scheduled collector may see the same score concurrently.
+    private static readonly SemaphoreSlim ScoreWriter = new(1, 1);
+
+    public async Task<int> SaveScoresAsync(IEnumerable<Score> scores, CancellationToken ct, bool includeRanked = false)
+    {
+        await ScoreWriter.WaitAsync(ct);
+        try { return await InsertScoresAsync(scores, includeRanked, ct); }
+        finally { ScoreWriter.Release(); }
+    }
+
+    private async Task<int> InsertScoresAsync(IEnumerable<Score> scores, bool includeRanked, CancellationToken ct)
     {
         var eligible = scores.Where(s => s.Id is > 0 && s.UserId > 0 && s.Beatmap != null
-                && !HasLeaderboard(s.Beatmap.Status))
+                && (includeRanked || !HasLeaderboard(s.Beatmap.Status)))
             .DistinctBy(s => s.Id).ToArray();
         var ids = eligible.Select(s => s.Id!.Value).ToArray();
         var existing = await db.ScoreHistories.Where(s => ids.Contains(s.ScoreId)).Select(s => s.ScoreId).ToListAsync(ct);
@@ -37,11 +47,22 @@ public sealed class HistoryService(
         db.ScoreHistories.AddRange(missing.Select(s => new ScoreHistory
         {
             ScoreId = s.Id!.Value, UserId = s.UserId, BeatmapId = s.Beatmap!.Id,
-            GameMode = s.RulesetId, EndedAt = s.EndedAt, CollectedAt = DateTimeOffset.UtcNow, Payload = JsonConvert.SerializeObject(s)
+            GameMode = s.RulesetId, EndedAt = s.EndedAt, CollectedAt = DateTimeOffset.UtcNow,
+            Payload = HasLeaderboard(s.Beatmap.Status) ? SummaryPayload(s) : JsonConvert.SerializeObject(s)
         }));
         await db.SaveChangesAsync(ct);
         return missing.Length;
     }
+
+    // Ranked map history still comes from osu!. Keep only the fields needed for recaps.
+    private static string SummaryPayload(Score s) => JsonConvert.SerializeObject(new
+    {
+        id = s.Id, user_id = s.UserId, ruleset_id = s.RulesetId, ended_at = s.EndedAt,
+        accuracy = s.Accuracy, passed = s.Passed, pp = s.Pp, max_combo = s.MaxCombo,
+        statistics = s.Statistics, mods = s.Mods?.Select(m => new { acronym = m.Acronym }),
+        beatmap = new { id = s.Beatmap!.Id, version = s.Beatmap.Version, mode_int = s.Beatmap.ModeInt, cs = s.Beatmap.Cs },
+        beatmapset = new { title = (s.Beatmapset ?? s.Beatmap.Beatmapset)?.Title }
+    }, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
 
     public async Task<MapScoreHistory> GetMapScoresAsync(int userId, int mapId, int mode, CancellationToken ct)
     {

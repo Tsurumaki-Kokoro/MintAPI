@@ -11,6 +11,7 @@ public sealed class HistoryOptions
     public bool CatchUpOnStartup { get; set; } = true;
     public bool BestSnapshotEnabled { get; set; } = true;
     public bool ScoreCollectionEnabled { get; set; } = true;
+    public bool SummaryCollectionEnabled { get; set; }
     public int RecentLimit { get; set; } = 200;
     public bool OsuTrackEnabled { get; set; } = true;
     public int OsuTrackDefaultDays { get; set; } = 365;

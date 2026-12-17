@@ -9,7 +9,7 @@ using Newtonsoft.Json;
 
 namespace MintAPI.Services.PlayerFeatures;
 
-public sealed class PlayerReportService(AppDbContext db, IOsuApiService api, HistoryService history,
+public sealed partial class PlayerReportService(AppDbContext db, IOsuApiService api, HistoryService history,
     IOptions<HistoryOptions> options)
 {
     internal static readonly JsonSerializerSettings JsonSettings = new() { DateParseHandling = DateParseHandling.None };

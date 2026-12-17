@@ -194,6 +194,17 @@ JSON 响应示例：
 
 无任何历史数据时返回 `404 HISTORY_NOT_FOUND`。
 
+## 今日与七日游玩统计
+
+`GET /user_info/play_summary?platform=qq&platform_uid=123456&period=last7days&game_mode=3` 返回 JSON。必填 `platform` 和 `platform_uid`，可选 `game_mode` 为 0–3，默认使用绑定模式。按 `History:TimeZone` 从今日（`today`，默认）或含今天的七个自然日（`last7days`）首日零点统计至查询时刻。
+
+- `samples`、`passed`、`maps` 和 `days` 来自实时最近成绩与本地历史按成绩 ID 去重后的样本。每日明细只列有样本的日期。无样本返回 200 和 `samples=0`，无法据此断定未游玩。`recentLimitReached` 表示拉取达到上限，即使未达到上限也可能缺少历史记录。
+- `passedAccuracyPercent` 为通过成绩的平均准确率（百分数）。`highlights` 按 PP、准确率降序，每张难度取一条，最多五条。`passedJudgments` 和 `modeMetrics` 只统计通过成绩。Standard 提供零 Miss 次数和最高连击，太鼓提供 300 占 300 与 100 之和的比例，接水果提供小果滴接取率，Mania 提供 MAX/300 比值和 `maniaKeys` 键数分布。比率为小数，未知值或分母为零时返回 null。
+- `ppChange`、`rankGain`、`playCountChange`、`playSecondsChange` 以起始日资料快照为基准，缺少对应数据时为 null。排名提升为正。官方游玩次数与已收录成绩数量可能不同。
+- 需要积累有榜成绩时，开启 [历史采集配置](../deploy/configuration.md) 中的 `History:SummaryCollectionEnabled`。旧记录不会自动补齐。
+
+参数无效返回 400，未绑定或玩家不存在返回 404，依赖异常返回 502，繁忙返回 503，内部异常返回 500。错误格式见 [错误响应](api-errors.md)。
+
 ## 个人周报
 
 `GET /user_info/weekly` 渲染指定完整自然周的个人周报 PNG，包含 PP/排名变化、活动概览、每日 PP 曲线及本周新增 BP（最多展示 3 条）。

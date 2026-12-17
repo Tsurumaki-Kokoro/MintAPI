@@ -26,6 +26,34 @@ public sealed class PlayerFeaturesController(AppDbContext db, PlayerReportServic
     PlayerWatchService watches, PlayerFeatureRenderer renderer, IOptions<HistoryOptions> historyOptions,
     IOptions<PlayerWatchOptions> watchOptions, ILogger<PlayerFeaturesController> logger) : ControllerBase
 {
+    /// <summary>获取今日或含今天的最近七天成绩统计，样本可能不完整。</summary>
+    /// <param name="platform">绑定平台。</param>
+    /// <param name="platform_uid">平台用户 ID。</param>
+    /// <param name="game_mode">0–3，默认绑定模式。</param>
+    /// <param name="period">today 或 last7days。</param>
+    /// <response code="200">JSON 统计，无样本时 samples 为 0。</response>
+    /// <response code="400">参数无效。</response>
+    /// <response code="404">未绑定或玩家不存在。</response>
+    /// <response code="500">内部错误。</response>
+    /// <response code="502">osu! 请求失败。</response>
+    /// <response code="503">服务繁忙。</response>
+    [HttpGet("user_info/play_summary")]
+    [Produces("application/json", "application/problem+json")]
+    [ProducesResponseType(typeof(PlaySummary), 200, "application/json")]
+    [ProducesResponseType(typeof(ApiError), 404, "application/problem+json")]
+    [ProducesResponseType(typeof(ApiError), 502, "application/problem+json")]
+    public async Task<IActionResult> Summary([FromQuery, Required] string platform, [FromQuery, Required] string platform_uid,
+        [FromQuery, Range(0, 3)] int? game_mode = null, [FromQuery] string period = "today")
+    {
+        if (period is not ("today" or "last7days")) return ApiErrors.Result(ErrorCatalog.InvalidArgument);
+        var ct = HttpContext.RequestAborted;
+        var binding = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Platform == platform && x.PlatformUid == platform_uid, ct);
+        if (binding == null) return ApiErrors.Result(ErrorCatalog.UserNotBound);
+        var mode = game_mode ?? binding.GameMode;
+        if (mode is < 0 or > 3) return ApiErrors.Result(ErrorCatalog.InvalidArgument);
+        return Ok(await reports.SummaryAsync(binding.OsuUserId, mode, period == "last7days", ct));
+    }
+
     /// <summary>生成个人周报 PNG。</summary>
     /// <remarks>默认生成上一完整自然周周报，可通过 week_start 指定历史自然周。</remarks>
     /// <param name="platform">绑定平台。</param>

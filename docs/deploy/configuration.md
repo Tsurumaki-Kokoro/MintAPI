@@ -69,6 +69,7 @@
 | `ScoreTime` | `"02:00"` | 成绩采集时间（`HH:mm`，须 `>= InfoTime`） |
 | `CatchUpOnStartup` | `true` | 启动时是否补跑当天已到时间的任务 |
 | `ScoreCollectionEnabled` | `true` | 是否采集无榜谱面成绩 |
+| `SummaryCollectionEnabled` | `false` | 与 `Enabled`、`ScoreCollectionEnabled` 同时开启后，定时采集也保存有榜成绩摘要，复盘查询会补存最近成绩。使用现有 `score_history` 表，按成绩 ID 去重，不自动清理，启用前预留数据库空间。关闭时仍可查询实时和已存数据。 |
 | `BestSnapshotEnabled` | `true` | 是否每日采集四模式前 100 BP 快照（用于周报） |
 | `RecentLimit` | `200` | 1–1000，单次拉取最近成绩上限 |
 | `OsuTrackEnabled` | `true` | 是否启用 osu!track 只读查询 |

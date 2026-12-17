@@ -111,7 +111,7 @@ public sealed class HistoryCollector(AppDbContext db, IOsuApiService osuApi, His
                             var limit = Math.Min(100, options.Value.RecentLimit - offset);
                             var scores = await osuApi.GetUserScoresAsync(uid, ScoreType.Recent, (GameMode)mode,
                                 limit: limit, offset: offset, includeFails: true, legacyOnly: false, cancellationToken: ct);
-                            saved += await history.SaveScoresAsync(scores, ct);
+                            saved += await history.SaveScoresAsync(scores, ct, options.Value.SummaryCollectionEnabled);
                             if (scores.Count < limit) break;
                         }
                     }
