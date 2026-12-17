@@ -31,6 +31,7 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
+        <PackageReference Include="MySqlConnector" Version="2.6.1"/>
         <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0"/>
 
         <!-- Redis -->
@@ -40,7 +41,7 @@
         <PackageReference Include="Microsoft.Playwright" Version="1.64.1"/>
 
         <!-- 模板引擎 -->
-        <PackageReference Include="Scriban" Version="5.12.1" NoWarn="NU1902;NU1903;NU1904"/>
+        <PackageReference Include="Scriban" Version="7.6.1"/>
 
         <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.1" />
 
