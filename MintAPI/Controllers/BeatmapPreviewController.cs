@@ -63,6 +63,9 @@ public sealed class BeatmapPreviewController(IBeatmapPreviewService preview,
         try
         {
             var result = await preview.GenerateAsync(request, HttpContext.RequestAborted);
+            Response.Headers["X-Beatmap-Id"] = request.BeatmapId.ToString();
+            if (result.BeatmapsetId is > 0)
+                Response.Headers["X-Beatmapset-Id"] = result.BeatmapsetId.Value.ToString();
             return PhysicalFile(result.Path, result.ContentType, enableRangeProcessing: request.Format == "mp4");
         }
         catch (PreviewValidationException ex) { return ApiErrors.Result(ErrorCatalog.InvalidArgument, message: ex.Message); }

@@ -1,5 +1,7 @@
 # 谱面信息、搜索与预览
 
+单谱面信息图片返回 `X-Beatmap-Id`、`X-Beatmapset-Id` 和 `X-Game-Mode`。图片和视频预览返回前两个 ID，旧缓存可能缺少谱面集 ID。
+
 所有接口均通过 `access_token` 请求头鉴权。错误格式见 [鉴权与错误响应](api-errors.md)。
 
 ## 谱面与谱面集信息图

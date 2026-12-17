@@ -485,6 +485,9 @@ public class ScoreController(
             return ApiErrors.Result(ErrorCatalog.RenderFailed, diagnostic: $"Internal server error: {ex.Message}");
         }
 
+        Response.Headers["X-Beatmap-Id"] = beatmap.Id.ToString();
+        Response.Headers["X-Beatmapset-Id"] = setId.ToString();
+        Response.Headers["X-Game-Mode"] = (score.RulesetId).ToString();
         return File(image, "image/png");
     }
 }

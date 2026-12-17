@@ -239,6 +239,10 @@ public class BeatmapController(
             return ApiErrors.Result(ErrorCatalog.RenderFailed, diagnostic: $"Internal server error: {ex.Message}");
         }
 
+
+        Response.Headers["X-Beatmap-Id"] = beatmapId.ToString();
+        Response.Headers["X-Beatmapset-Id"] = beatmapsetId.ToString();
+        Response.Headers["X-Game-Mode"] = ((int)beatmap.Mode).ToString();
         return File(image, "image/png");
     }
 

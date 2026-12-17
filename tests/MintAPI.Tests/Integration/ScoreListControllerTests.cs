@@ -69,6 +69,9 @@ public class ScoreListControllerTests
             ? await controller.RecentPlay("qq", "1", recent_index: 3, theme: themeName)
             : await controller.BestPlay("qq", "1", best_index: 3, theme: themeName);
         Assert.Equal("image/png", Assert.IsType<FileContentResult>(result).ContentType);
+        Assert.Equal("3881559", controller.Response.Headers["X-Beatmap-Id"].ToString());
+        Assert.Equal("1885198", controller.Response.Headers["X-Beatmapset-Id"].ToString());
+        Assert.Equal("0", controller.Response.Headers["X-Game-Mode"].ToString());
         Assert.Equal(landscape, renderer.Html!.Contains("class=\"player-bar\""));
         Assert.Equal(landscape, renderer.Height == 0);
         Assert.Equal(themeName == "default", renderer.Html.Contains("Powered By MintAPI"));

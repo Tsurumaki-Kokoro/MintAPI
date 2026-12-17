@@ -2,6 +2,8 @@
 
 所有接口均通过 `access_token` 请求头鉴权。错误格式见 [鉴权与错误响应](api-errors.md)。
 
+单条最近成绩、BP 和同图成绩图片通过响应头 `X-Beatmap-Id`、`X-Beatmapset-Id`、`X-Game-Mode` 返回难度 ID、谱面集 ID 和成绩模式。
+
 ## 最近游玩与 BP 列表
 
 - `GET /score/recent_play`：渲染最近游玩单条成绩；传入 `recent_end` 时渲染列表。

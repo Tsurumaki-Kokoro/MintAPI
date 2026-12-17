@@ -118,7 +118,8 @@ public class BeatmapRankedDateTests
     }
 
     private static BeatmapController Create(RecordingOsuApiService api, Capture renderer) => new(
-        api, new Files(), Theme(renderer), NullLogger<BeatmapController>.Instance);
+        api, new Files(), Theme(renderer), NullLogger<BeatmapController>.Instance)
+        { ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() } };
     private static DefaultBeatmapTheme Theme(Capture renderer) => new(renderer,
         new AvatarCardImageCache([]), new Calculator(), NullLogger<DefaultBeatmapTheme>.Instance, new Analysis());
     private sealed class Capture : IRenderService

@@ -67,7 +67,13 @@ public sealed class BeatmapPreviewService : IBeatmapPreviewService
         await requestLock.WaitAsync(token);
         try
         {
-            if (IsCached(outputPath)) return result;
+            var setPath = Path.Combine(directory, "beatmapset.id");
+            if (IsCached(outputPath))
+            {
+                if (File.Exists(setPath) && int.TryParse(await File.ReadAllTextAsync(setPath, token), out var id))
+                    return result with { BeatmapsetId = id };
+                return result;
+            }
             if (!await _slots.WaitAsync(0, token)) throw new RenderBusyException();
             try
             {
@@ -128,6 +134,8 @@ public sealed class BeatmapPreviewService : IBeatmapPreviewService
                 if (Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar) ||
                     Path.GetExtension(artifact) != "." + request.Format || !IsCached(artifact))
                     throw new PreviewFailedException("Preview CLI returned an invalid artifact.");
+                await File.WriteAllTextAsync(setPath, beatmap.BeatmapsetId.ToString(), token);
+                result = result with { BeatmapsetId = beatmap.BeatmapsetId };
                 File.Move(artifact, outputPath, overwrite: true);
                 return result;
             }
