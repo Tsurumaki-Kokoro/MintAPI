@@ -102,7 +102,7 @@ dotnet test tests/MintAPI.Tests/MintAPI.Tests.csproj --filter FullyQualifiedName
 
 ## 错误契约与接口测试
 
-控制器业务错误统一通过 `MintAPI/Errors/ErrorCatalog.cs` 返回，不返回裸字符串或匿名对象：
+控制器业务错误统一通过 `MintAPI/Errors/ErrorCatalog.cs` 返回，不返回裸字符串、匿名对象或重复定义状态码/文案：
 
 ```csharp
 if (binding is null)
@@ -113,9 +113,10 @@ return ApiErrors.Result(ErrorCatalog.InternalError,
     diagnostic: "Score has no beatmap info");
 ```
 
-- 新增业务错误时，同步更新 `ErrorCatalog.cs`、控制器 XML 注释和 [鉴权与错误响应](../api/api-errors.md)，保持已有 `code` 与 HTTP 状态码稳定。
-- 捕获异常时记录原始异常对象，不将路径、凭据或上游响应透传给客户端。
-- 新增端点应编写真实 HTTP 测试并复用 `ApiErrorAssertions.AssertAsync`，覆盖业务错误、依赖失败及 `Accept: image/png`（参考 `ApiErrorContractTests`、`ScoreErrorContractTests`）。
+- **契约与分类**：新增业务错误时，同步在 `ErrorCatalog.cs` 添加具名 `ErrorDefinition`，更新控制器 XML 注释和 [鉴权与错误响应](../api/api-errors.md)，保持已有 `code` 与 HTTP 状态码稳定（除非明确批准兼容性变更）。区分未绑定用户、资源不存在、官方无成绩、本地未收录成绩、空筛选/分页、上游故障与渲染失败；本地历史为空不能证明玩家从未游玩，网络或服务故障不得转为“无记录”或 `400`。上游 `404` 在资源查找边界使用 `ApiLookupException` 转换。
+- **序列化与关联**：由全局 `ApiErrorFilter` 和请求日志作用域负责响应序列化与 `traceId` 关联。控制器错误统一返回 `application/problem+json`（含 `status`、`code`、`message`、`traceId`），即使请求声明 `Accept: image/png`；成功媒体响应保持不变，新代码不得依赖旧文本分类器。
+- **日志级别与隔离**：预期内的查询/校验错误使用 `Information`；可重试的资源压力使用 `Warning` 并附 `Retry-After`；服务故障使用 `Error`，捕获异常时记录原始异常对象与相关资源 ID。`diagnostic:` 仅用于内部原因，严禁向玩家消息泄露异常详情、路径、凭据、令牌或上游响应体。请求上下文仅通过 `ApiErrors.Context` 白名单记录，不记录完整请求头、认证令牌或任意 query/body。不得吞掉可重试异常或请求取消。
+- **HTTP 契约测试**：新增端点应编写真实 HTTP 测试并复用 `ApiErrorAssertions.AssertAsync`，覆盖相关业务错误分支、至少一处依赖失败及 `Accept: image/png`（参考 `ApiErrorContractTests`、`ScoreErrorContractTests`）。保持通用 `ApiErrorContractTests` 通过：纯图片 Accept 协商、模型校验、显式 500、未处理异常、上游故障、trace/日志关联、diagnostic 隔离与 503 重试头。仅做控制器方法单元测试无法验证 HTTP 格式化或防止 406 回归。
 
 ## 实时比赛模拟
 

@@ -10,6 +10,8 @@
 
 ## API 接入
 
+字段级完整契约以控制器 XML 注释与 `/openapi/v1.json`（Scalar）为准，下列文档聚焦接入流程、错误语义与业务规则。
+
 - [鉴权与错误响应](api/api-errors.md)：`access_token` 鉴权、通用参数与统一 `problem+json` 错误码
 - [服务信息、健康检查与运维任务](api/system.md)：`/api/info`、`/health/*`、帮助海报、清缓存与导出日志
 - [用户、资料卡与排行榜](api/users.md)：账号绑定、资料卡、名片、PP 预测、历史趋势、周报与排行榜

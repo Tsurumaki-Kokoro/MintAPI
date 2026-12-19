@@ -5,7 +5,10 @@ description: 设计、调整或验证 MintAPI 的 HTML/SVG 图片模板和 PNG �
 
 # MintAPI 渲染
 
-设计或调整图片前，先阅读 [设计规范 v1](references/design-spec.md)，通过 [渲染索引与预览导出](references/rendering-map.md) 定位目标路径、测试与预览环境变量，并遵循仓库 `AGENTS.md` 与用户当前要求。规范描述目标方向，不代表现有模板已全部改造；仅修改本次请求涉及的输出。
+按需加载参考文档，并遵循仓库 `AGENTS.md` 与用户当前要求：
+
+- **必读索引**：先读 [references/rendering-map.md](references/rendering-map.md) 定位目标路径、画布尺寸、署名机制、集成测试与预览环境变量。
+- **按需读规范**：仅在**新模板设计、大改版或视觉评审**时阅读 [references/design-spec.md](references/design-spec.md)；修 Bug 或局部微调无需加载完整设计规范。规范描述目标方向，不代表现有模板已全部改造；仅修改本次请求涉及的输出。
 
 ## 工作流程
 
@@ -21,12 +24,12 @@ description: 设计、调整或验证 MintAPI 的 HTML/SVG 图片模板和 PNG �
 
 ## 不可违背的约束
 
-- **`height == 0` 自动测高与署名定位**：`PlaywrightRenderer` 在 `height == 0` 时等待 `document.fonts.ready` 后按 `body.getBoundingClientRect().height` 裁切；`RenderAttribution` 在 `height == 0` 时以 `position:relative` 追加到底部，在 `height > 0` 时以 `position:fixed` 贴右下角。避免 `min-height: 100vh`、`height: 100%` 或 body 外边距塌陷导致多余留白或遮挡署名。
+- **高度与署名**：`height == 0` 自动测高与 `RenderAttribution` 定位机制见 [references/rendering-map.md](references/rendering-map.md)。避免 `min-height: 100vh`、`height: 100%` 或 body 外边距塌陷导致多余留白或遮挡署名。
 - **署名与例外**：默认主题通过共享 `RenderAttribution` 保留署名与北京时间绘制日期，并用 `RenderingAttributionAssertions` 检查可见性与不重叠。`/user_info/avatar_card`（`AvatarCardTheme`）必须直接渲染，不调用 `RenderAttribution`，不添加任何水印、署名或日期；已有非默认主题（如 `yaowan`）按现行约定保持无默认署名。
 - **数据与模板分离**：计算、资源准备与格式化留在 C# 服务或主题模型中，HTML/CSS 仅负责展示；外部文本插入前必须转义。
 
 ## 视觉验收与交付
 
-- 复用 `IRenderService` / Chromium 渲染管线及对应集成测试（使用 [references/rendering-map.md](references/rendering-map.md) 中的预览环境变量）；临时 PNG/HTML 输出到 `/tmp`（或 agent scratch 目录），不要写入仓库工作区。
+- 复用 `IRenderService` / Chromium 渲染管线及对应集成测试（预览环境变量见 [references/rendering-map.md](references/rendering-map.md)）；临时 PNG/HTML 输出到 `/tmp`（或 agent scratch 目录），不要写入仓库工作区。
 - 用相同数据生成改前/改后对照图，在 **100% 原图** 与 **约 380–420px 聊天预览宽** 两种阅读尺寸下打开检查；覆盖长文本、大数值、缺失字段、可变条目数、四模式差异，以及背景融合下的亮/暗/高对比度背景。
 - 交付时说明修改范围、真实图片路径、执行的测试命令与视觉检查结论；仅有构建或 HTML 断言时，不宣称视觉验收完成。

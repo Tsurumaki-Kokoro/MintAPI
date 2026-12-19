@@ -1,6 +1,6 @@
 # 用户、资料卡与排行榜
 
-所有接口均通过 `access_token` 请求头鉴权。错误格式见 [鉴权与错误响应](api-errors.md)。
+所有接口均通过 `access_token` 请求头鉴权（下方示例省略请求头）。错误格式见 [鉴权与错误响应](api-errors.md)，完整字段定义见 Scalar / `/openapi/v1.json`。
 
 ## 账号绑定
 
@@ -14,13 +14,7 @@
 | `platform` | Body | 是 | 平台标识（如 `qq`、`discord`） |
 | `platformUid` | Body | 是 | 平台用户 ID |
 
-```http
-POST /users/bind
-access_token: YOUR_API_KEY
-Content-Type: application/json
-
-{"osuUsername":"peppy","platform":"qq","platformUid":"123456"}
-```
+请求体：`{"osuUsername":"peppy","platform":"qq","platformUid":"123456"}`
 
 成功返回 `200 {"message":"bind user success"}`。已绑定返回 `409 CONFLICT`；上游查询失败返回 `502 OSU_API_UNAVAILABLE`。
 
@@ -28,13 +22,7 @@ Content-Type: application/json
 
 `POST /users/unbind` 解除指定平台账号的绑定关系。
 
-```http
-POST /users/unbind
-access_token: YOUR_API_KEY
-Content-Type: application/json
-
-{"platform":"qq","platformUid":"123456"}
-```
+请求体：`{"platform":"qq","platformUid":"123456"}`
 
 成功返回 `200 {"message":"unbind user success"}`；未绑定返回 `404 USER_NOT_BOUND`。
 
@@ -42,13 +30,7 @@ Content-Type: application/json
 
 `POST /users/update_mode` 修改已绑定账号的默认游戏模式。
 
-```http
-POST /users/update_mode
-access_token: YOUR_API_KEY
-Content-Type: application/json
-
-{"platform":"qq","platformUid":"123456","gameMode":0}
-```
+请求体：`{"platform":"qq","platformUid":"123456","gameMode":0}`
 
 成功返回 `200 {"message":"update user game mode success"}`；未绑定返回 `404 USER_NOT_BOUND`。
 
@@ -61,21 +43,9 @@ Content-Type: application/json
 | `platform` | Body | 是 | 平台标识 |
 | `platformUids` | Body | 是 | 平台用户 ID 数组，1–100 项 |
 
-```http
-POST /users/bindings
-access_token: YOUR_API_KEY
-Content-Type: application/json
+请求体：`{"platform":"qq","platformUids":["123456","789012"]}`
 
-{"platform":"qq","platformUids":["123456","789012"]}
-```
-
-响应示例：
-
-```json
-{ "platform_uids": ["123456"] }
-```
-
-无已绑定用户时返回空数组。
+响应：`{ "platform_uids": ["123456"] }`（无已绑定用户时返回空数组）。
 
 ## 资料卡与自定义背景
 
@@ -91,11 +61,6 @@ Content-Type: application/json
 | `game_mode` | Query | 否 | 绑定模式或 `0` | 模式 `0`–`3` |
 | `compare_with` | Query | 否 | `0` | 对比 N 天前最近历史快照；`0` 或省略时对比当日快照 |
 | `theme` | Query | 否 | `default` | 渲染主题：`default` 或 `yaowan` |
-
-```text
-GET /user_info?platform=qq&platform_uid=123456&theme=default
-GET /user_info?user_name=peppy&game_mode=0&compare_with=7
-```
 
 成功返回 `image/png`。
 
@@ -121,11 +86,6 @@ GET /user_info?user_name=peppy&game_mode=0&compare_with=7
 | `platform` | Query | 条件 | 未提供 `user` 时必填 |
 | `platform_uid` | Query | 条件 | 未提供 `user` 时必填 |
 
-```text
-GET /user_info/avatar_card?user=peppy
-GET /user_info/avatar_card?platform=qq&platform_uid=123456
-```
-
 成功返回 `image/png`；缺少国旗时显示国家代码。
 
 ## PP 预测与 BP 分析
@@ -140,15 +100,7 @@ GET /user_info/avatar_card?platform=qq&platform_uid=123456
 | `platform_uid` | Query | 是 | 平台用户 ID |
 | `pp` | Query | 是 | 目标总 PP 数值 |
 
-```text
-GET /user_info/extra/performance_control?platform=qq&platform_uid=123456&pp=8000
-```
-
-响应示例：
-
-```json
-{ "required_pp": 320.5, "position": 12 }
-```
+响应：`{ "required_pp": 320.5, "position": 12 }`
 
 ### BP 综合分析图
 
@@ -174,10 +126,6 @@ GET /user_info/extra/performance_control?platform=qq&platform_uid=123456&pp=8000
 | `game_mode` | Query | 否 | 绑定模式 | 模式 `0`–`3` |
 | `days` | Query | 否 | `0` | 回溯天数 `0`–`3650`；`0` 返回全部本地历史，外部历史使用 `OsuTrackDefaultDays` |
 | `format` | Query | 否 | `json` | `json` 或 `png` |
-
-```text
-GET /user_info/history?platform=qq&platform_uid=123456&days=30&format=json
-```
 
 JSON 响应示例：
 
@@ -224,10 +172,6 @@ JSON 响应示例：
 | `game_mode` | Query | 否 | 绑定模式 | 模式 `0`–`3` |
 | `week_start` | Query | 否 | 上一完整自然周周一 | 已结束自然周的周一（`yyyy-MM-dd`，2000 年起） |
 
-```text
-GET /user_info/weekly?platform=qq&platform_uid=123456&week_start=2026-10-12
-```
-
 - 统计区间为周一至下周一（按 `History:TimeZone` 划分）；缺少边界快照时对应增量为 `—`。
 - 新增 BP 取自下周一前 100 BP 快照，需设置 `History:BestSnapshotEnabled=true`；全周无任何资料和期末 BP 快照返回 `404 HISTORY_NOT_FOUND`。
 
@@ -242,13 +186,7 @@ GET /user_info/weekly?platform=qq&platform_uid=123456&week_start=2026-10-12
 | `platform` | Body | 是 | — | 平台标识 |
 | `platformUids` | Body | 是 | — | 平台用户 ID 列表，1–100 项（自动去重） |
 
-```http
-POST /users/ranking?game_mode=0&format=json
-access_token: YOUR_API_KEY
-Content-Type: application/json
-
-{"platform":"qq","platformUids":["123456","789012"]}
-```
+请求体：`{"platform":"qq","platformUids":["123456","789012"]}`
 
 单模式 JSON 响应示例（`top5` 返回四个该结构组成的数组）：
 
