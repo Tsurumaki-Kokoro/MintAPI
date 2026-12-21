@@ -232,7 +232,7 @@ public class DefaultScoreTheme
         scriptObj["stats_html"] = statsHtml;
         scriptObj["avatar_data_url"] = avatarDataUrl;
 
-        var templateCtx = new TemplateContext();
+        var templateCtx = HtmlTemplateContext.Create();
         templateCtx.PushGlobal(scriptObj);
 
         var compactLayout = compact && theme == "default";
@@ -363,7 +363,7 @@ public class DefaultScoreTheme
         };
         globals["flag"] = FlagDataUrl(user.CountryCode);
         foreach (var (key, dataUrl) in IconDataUrls.Value) globals[key] = dataUrl;
-        var context = new TemplateContext(); context.PushGlobal(globals);
+        var context = HtmlTemplateContext.Create(); context.PushGlobal(globals);
         var path = Path.Combine(AppContext.BaseDirectory, "Rendering", "ScoreTheme", "templates", "default", "list.html");
         var template = Template.Parse(await File.ReadAllTextAsync(path, cancellationToken));
         if (template.HasErrors) throw new InvalidOperationException(template.Messages.ToString());

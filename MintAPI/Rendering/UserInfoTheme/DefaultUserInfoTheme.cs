@@ -211,7 +211,7 @@ public class DefaultUserInfoTheme
             scriptObj["country_flag"] = flag;
         }
 
-        var templateCtx = new TemplateContext();
+        var templateCtx = HtmlTemplateContext.Create();
         templateCtx.PushGlobal(scriptObj);
 
         var templateSrc = await File.ReadAllTextAsync(GetTemplatePath(theme));

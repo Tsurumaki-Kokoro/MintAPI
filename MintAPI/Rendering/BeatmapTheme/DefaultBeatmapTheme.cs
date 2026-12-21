@@ -129,7 +129,7 @@ public class DefaultBeatmapTheme
             if (analysis is not null) AddAnalysis(scriptObj, analysis);
         }
 
-        var templateCtx = new TemplateContext();
+        var templateCtx = HtmlTemplateContext.Create();
         templateCtx.PushGlobal(scriptObj);
 
         var templateSrc = await File.ReadAllTextAsync(TemplatePath(theme, "beatmap"));
@@ -213,7 +213,7 @@ public class DefaultBeatmapTheme
         scriptObj["extra_count"] = extraCount;
         if (theme == "default") AddAssets(scriptObj);
 
-        var templateCtx = new TemplateContext();
+        var templateCtx = HtmlTemplateContext.Create();
         templateCtx.PushGlobal(scriptObj);
 
         var templateSrc = await File.ReadAllTextAsync(TemplatePath(theme, "beatmapset"));

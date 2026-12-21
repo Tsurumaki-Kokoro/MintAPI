@@ -47,7 +47,7 @@ public sealed class BeatmapBpmTheme(IRenderService renderer)
         var path = Path.Combine(AppContext.BaseDirectory, "Rendering", "BeatmapTheme", "templates", "default", "bpm.html");
         var template = Template.Parse(await File.ReadAllTextAsync(path, cancellationToken));
         if (template.HasErrors) throw new InvalidOperationException(string.Join("\n", template.Messages));
-        var context = new TemplateContext();
+        var context = HtmlTemplateContext.Create();
         context.PushGlobal(values);
         return await RenderAttribution.RenderAsync(renderer, await template.RenderAsync(context), 2000, 0, cancellationToken);
     }

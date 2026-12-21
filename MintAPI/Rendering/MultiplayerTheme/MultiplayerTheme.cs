@@ -182,7 +182,7 @@ public sealed class MultiplayerTheme(IRenderService renderer, IImageCacheService
         var path = Path.Combine(AppContext.BaseDirectory, "Rendering", "MultiplayerTheme", "templates", "default", name + ".html");
         var template = Template.Parse(await File.ReadAllTextAsync(path, cancellationToken));
         if (template.HasErrors) throw new InvalidOperationException(string.Join("\n", template.Messages));
-        var context = new TemplateContext();
+        var context = HtmlTemplateContext.Create();
         context.PushGlobal(values);
         return await RenderAttribution.RenderAsync(renderer, await template.RenderAsync(context), 1500, height, cancellationToken);
     }

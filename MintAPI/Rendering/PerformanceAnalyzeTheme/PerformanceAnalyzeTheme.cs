@@ -127,7 +127,7 @@ public sealed class PerformanceAnalyzeTheme(
         foreach (var name in new[] { "target", "star", "music", "clock", "adjustments-horizontal", "list-details", "link", "trophy" })
             values[$"icon_{name.Replace('-', '_')}"] = AssetDataUrl(Path.Combine("score", "default", "icons", $"{name}.svg"));
 
-        var context = new TemplateContext();
+        var context = HtmlTemplateContext.Create();
         context.PushGlobal(values);
         var template = Template.Parse(await File.ReadAllTextAsync(TemplatePath));
         if (template.HasErrors)
