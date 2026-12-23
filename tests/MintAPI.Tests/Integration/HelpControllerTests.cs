@@ -15,6 +15,9 @@ public sealed class HelpControllerTests
 {
     [Theory]
     [InlineData("success")]
+    [InlineData("full")]
+    [InlineData("qq_official")]
+    [InlineData("invalid")]
     [InlineData("failure")]
     [InlineData("busy")]
     public async Task Help_returns_png_or_problem_json_for_image_only_accept(string scenario)
@@ -37,8 +40,26 @@ public sealed class HelpControllerTests
             using var http = new HttpClient { BaseAddress = new Uri(app.Services.GetRequiredService<IServer>()
                 .Features.Get<IServerAddressesFeature>()!.Addresses.First()) };
             http.DefaultRequestHeaders.Accept.ParseAdd("image/png");
-            using var response = await http.GetAsync("/help/image");
-            if (scenario == "success")
+            var query = scenario is "full" or "qq_official" or "invalid" ? $"?variant={scenario}" : "";
+            using var response = await http.GetAsync("/help/image" + query);
+            if (scenario == "invalid")
+            {
+                await ApiErrorAssertions.AssertAsync(response, ErrorCatalog.InvalidArgument);
+                Assert.Empty(renderer.Html);
+                return;
+            }
+            if (scenario == "qq_official")
+            {
+                response.EnsureSuccessStatusCode();
+                Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+                Assert.Equal(HelpTheme.OfficialWidth, renderer.Width);
+                Assert.Contains("QQ 官方", renderer.Html);
+                Assert.Contains("/mp ", renderer.Html);
+                foreach (var hidden in new[] { "mpwatch", "bpwatch", "猜歌", "top5", "/rank" })
+                    Assert.DoesNotContain(hidden, renderer.Html);
+                return;
+            }
+            if (scenario is "success" or "full")
             {
                 response.EnsureSuccessStatusCode();
                 Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);

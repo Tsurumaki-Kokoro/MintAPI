@@ -53,7 +53,7 @@ access_token: YOUR_API_KEY
 
 ## 帮助海报
 
-`GET /help/image` 生成横版指令帮助 PNG，无需绑定玩家账号。
+`GET /help/image` 默认返回完整指令海报，等同于 `?variant=full`。QQ 官方机器人使用 `GET /help/image?variant=qq_official` 获取精简版，省略群排行、猜歌及订阅。两版均无需绑定玩家账号。未知版本返回 `400 INVALID_ARGUMENT`。
 
 ```http
 GET /help/image

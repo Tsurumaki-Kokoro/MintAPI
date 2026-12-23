@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Harmony;src:url('__FONT__')}
+*{box-sizing:border-box}
+body{position:relative;isolation:isolate;margin:0;width:1500px;background:#fff;color:#30454f;font:32px/1.45 Harmony,sans-serif;padding:0 64px 32px}
+body::before{content:"";position:absolute;inset:0;z-index:-1;background:url('__BACKGROUND__') center center / contain no-repeat;opacity:.2}
+header{padding:36px 0 14px}
+header b{color:#317a7e;letter-spacing:4px;font-size:29px}
+h1{font-size:82px;line-height:1.2;margin:8px 0 14px}
+header p{margin:0;font-size:36px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:60px}
+section{margin-top:30px}
+h2{font-size:41px;margin:0 0 18px;padding-bottom:10px;border-bottom:3px solid #cce7e5}
+i{font:30px Harmony;color:#38898a;margin-right:20px}
+section p{margin:8px 0;display:flex;justify-content:space-between;align-items:baseline;color:#546b76;gap:10px}
+strong{font-size:33px;color:#273e48}
+footer{border-top:3px solid #cce7e5;margin-top:30px;padding-top:16px;color:#546b76;line-height:1.65}
+footer b{color:#287578;margin-right:24px}
+</style>
+</head>
+<body>
+<header>
+  <b>QQ 官方机器人　/　指令指南</b>
+  <h1>Mint osu!</h1>
+  <p>/bind 用户名　→　/statme　→　/bp</p>
+</header>
+<main class="grid">
+  <div class="column">
+    <section>
+      <h2><i>01</i>玩家与账号</h2>
+      <p><strong>/bind 用户名</strong>绑定 osu! 账号</p>
+      <p><strong>/statme</strong>我的资料卡</p>
+      <p><strong>/stat 用户名</strong>查询玩家</p>
+      <p><strong>/oa</strong>我的名片</p>
+      <p><strong>/mode 0～3</strong>设置默认模式</p>
+      <p><strong>/unbind</strong>解除绑定</p>
+    </section>
+    <section>
+      <h2><i>03</i>谱面查询</h2>
+      <p><strong>/beatmap 谱面ID</strong>谱面信息</p>
+      <p><strong>/beatmapset 谱面集ID</strong>谱面集</p>
+      <p><strong>/search 关键词</strong>搜索谱面</p>
+      <p><strong>/bpm 谱面ID</strong>BPM 时间轴</p>
+      <p><strong>/cover 谱面ID</strong>封面</p>
+      <p><strong>/score 谱面ID</strong>我的成绩</p>
+      <p><strong>/scorehistory 谱面ID</strong>历史成绩</p>
+    </section>
+    <section>
+      <h2><i>05</i>试听与预览</h2>
+      <p><strong>/sound 谱面集ID</strong>试听音频</p>
+      <p><strong>/preview 谱面ID</strong>动图预览</p>
+      <p><strong>/previewv 谱面ID</strong>视频预览</p>
+    </section>
+  </div>
+  <div class="column">
+    <section>
+      <h2><i>02</i>成绩与 BP</h2>
+      <p><strong>/pr</strong>最近一次通过</p>
+      <p><strong>/recent</strong>最近成绩，含失败</p>
+      <p><strong>/bp 1-10</strong>前十条 BP</p>
+      <p><strong>/nb #7</strong>近七天新增 BP</p>
+      <p><strong>/fix</strong>BP 补 FC 分析</p>
+      <p><strong>/analyze</strong>BP 表现分析</p>
+    </section>
+    <section>
+      <h2><i>04</i>趋势与对比</h2>
+      <p><strong>/history #30</strong>近 30 天趋势</p>
+      <p><strong>/weekly</strong>上一完整周周报</p>
+      <p><strong>/pp 100</strong>增加 100 PP 的目标</p>
+      <p><strong>/compare 谱面ID 玩家A 玩家B</strong></p>
+      <p>对比两名玩家在同一谱面的成绩。</p>
+      <p>用户名含空格时请加英文双引号。</p>
+      <p>例如 /compare 123 peppy "Player B"</p>
+    </section>
+    <section>
+      <h2><i>06</i>比赛与帮助</h2>
+      <p><strong>/mp 比赛ID</strong>比赛历史</p>
+      <p><strong>/rating 比赛ID</strong>比赛评分</p>
+      <p><strong>/minthelp</strong>查看指令指南</p>
+    </section>
+  </div>
+</main>
+<footer>
+  <b>模式</b>0 osu!　 ·　 1 taiko　 ·　 2 catch　 ·　 3 mania<br>
+  <b>示例</b>在指令末尾加模式编号，如 /statme:3 或 /bp 1-10:3。<br>
+  <b>绑定</b>QQ 官方机器人单独保存绑定。首次使用请先发送 /bind 用户名。
+</footer>
+</body>
+</html>
